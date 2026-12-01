@@ -110,7 +110,7 @@ else
     cd ${TOP}/${TDIR}
     cp ${TOP}/bin/config.guess ./build-aux/config.guess
     cp ${TOP}/bin/config.sub ./build-aux/config.sub
-    ./configure --prefix=${TOP} && make -j ${MAKE_JNUM} && make install
+    ./configure CFLAGS="-O2 -std=gnu17" --prefix=${TOP} && make -j ${MAKE_JNUM} && make install
     if [ "x$?" != "x0" ] ; then
         echo FAILURE 1
         exit 1
@@ -159,7 +159,7 @@ else
 	${download} ifort_ldflags.patch https://raw.githubusercontent.com/GlobalArrays/ga/master/travis/ifort_ldflags.patch
     fi
     patch -p1 <  ifort_ldflags.patch
-    ./configure --prefix=${TOP} && make -j ${MAKE_JNUM} && make install
+    ./configure CFLAGS="-O2 -std=gnu17" --prefix=${TOP} && make -j ${MAKE_JNUM} && make install
     if [ "x$?" != "x0" ] ; then
         echo FAILURE 3
         exit 3
@@ -206,7 +206,7 @@ else
     cd ${TOP}/${TDIR}
     cp ${TOP}/bin/config.guess ./lib/config.guess
     cp ${TOP}/bin/config.sub ./lib/config.sub
-    ./configure --prefix=${TOP} && make -j ${MAKE_JNUM} && make install
+    ./configure CFLAGS="-O2 -std=gnu17" --prefix=${TOP} && make -j ${MAKE_JNUM} && make install
     if [ "x$?" != "x0" ] ; then
         echo FAILURE 4
         exit 4
@@ -260,7 +260,7 @@ else
     cd ${TOP}/${TDIR}
     cp ${TOP}/bin/config.guess ./build-aux/config.guess
     cp ${TOP}/bin/config.sub ./build-aux/config.sub
-    ./configure --prefix=${TOP} && make -j ${MAKE_JNUM} && make install
+    ./configure CFLAGS="-O2 -std=gnu17" --prefix=${TOP} && make -j ${MAKE_JNUM} && make install
     if [ "x$?" != "x0" ] ; then
         echo FAILURE 2
         exit 2
