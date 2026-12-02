@@ -29,7 +29,8 @@ typedef struct _reg_entry_t {
     void *mapped;               /**< starting address of mmap'd region */
     int rank;                   /**< rank where this region lives */
     int use_dev;                /**< memory is on a device */
-    MPI_Win win;               /**< MPI window used for allocation */
+    MPI_Win win;                /**< MPI window used for allocation */
+    MPI_Comm comm;              /**< MPI communicator used for window */
 } reg_entry_t;
 
 /* functions
@@ -41,6 +42,7 @@ reg_return_t reg_cache_init(int nprocs);
 reg_return_t reg_cache_destroy();
 reg_entry_t *reg_cache_find(int rank, void *buf, size_t len);
 reg_entry_t *reg_cache_insert(int rank, void *buf, size_t len, MPI_Win win,
+    MPI_Comm comm,
 #if ENABLE_SYSV
     key_t key,
 #endif
