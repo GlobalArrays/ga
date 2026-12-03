@@ -492,7 +492,6 @@ reg_cache_find_intersection(int rank, void *buf, size_t len)
  */
 reg_entry_t*
 reg_cache_insert(int rank, void *buf, size_t len, MPI_Win win,
-    MPI_Comm comm,
 #if ENABLE_SYSV
     key_t key,
 #endif
@@ -532,7 +531,6 @@ reg_cache_insert(int rank, void *buf, size_t len, MPI_Win win,
     node->len = len;
     node->use_dev = use_dev;
     node->win = win;
-    node->comm = comm;
 #if ENABLE_SYSV
     node->key = key;
 #endif

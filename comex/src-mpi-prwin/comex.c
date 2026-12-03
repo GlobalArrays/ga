@@ -56,6 +56,8 @@
 #define HOST_NAME_MAX 256
 #endif
 
+#define GLOBAL_NODE_WINDOW_LIST_MAX 8
+
 /* data structures */
 
 typedef enum {
@@ -161,6 +163,9 @@ static sem_t **semaphores = NULL;   /* semaphores for locking within SMP node */
 static int initialized = 0;         /* for comex_initialized(), 0=false */
 static char *fence_array = NULL;
 
+static MPI_Win global_node_window_list[GLOBAL_NODE_WINDOW_LIST_MAX];
+static int global_node_count = 0;
+
 static nb_t *nb_state = NULL;       /* keep track of all nonblocking operations */
 static int nb_max_outstanding = COMEX_MAX_NB_OUTSTANDING;
 static int nb_index = 0;
@@ -179,9 +184,6 @@ static int token_counter = 0;
 static int init_from_comm = 0;
 /* This variable allows window to be passed between calls to two separate
  * handlers when allocating a memory segment using comex_malloc */
-static MPI_Win global_node_win;
-static MPI_Comm global_node_comm;
-static int win_counter;
 
 static int COMEX_ENABLE_PUT_SELF = ENABLE_PUT_SELF;
 static int COMEX_ENABLE_GET_SELF = ENABLE_GET_SELF;
@@ -352,7 +354,6 @@ int _comex_init(MPI_Comm comm)
         return 0;
     }
     initialized = 1;
-    win_counter = 100*getpid();
 
     /* Assert MPI has been initialized */
     status = MPI_Initialized(&init_flag);
@@ -2091,6 +2092,7 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
     MPI_Group node_group;
     MPI_Comm node_comm;
     MPI_Win node_win;
+    int win_handle;
     int ierr;
 
     /* preconditions */
@@ -2139,12 +2141,30 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
         node_count++;
       }
     }
+
+#if DEBUG && DEBUG_VERBOSE
+    fprintf(stderr, "[%d] comex_malloc my_master=%d\n", g_state.rank, my_master);
+#endif
+
+    int smallest_rank_with_same_hostid, largest_rank_with_same_hostid; 
+    int num_progress_ranks_per_node, is_node_ranks_packed;
+    num_progress_ranks_per_node = get_num_progress_ranks_per_node();
+    is_node_ranks_packed = get_progress_rank_distribution_on_node();
+    smallest_rank_with_same_hostid = _smallest_world_rank_with_same_hostid(igroup);
+    largest_rank_with_same_hostid = _largest_world_rank_with_same_hostid(igroup);
+    is_notifier = g_state.rank == get_my_master_rank_with_same_hostid(g_state.rank,
+        g_state.node_size, smallest_rank_with_same_hostid, largest_rank_with_same_hostid,
+        num_progress_ranks_per_node, is_node_ranks_packed);
+    if (is_notifier) {
+        reg_entries_local = malloc(sizeof(reg_entry_t)*g_state.node_size);
+    }
+
     /* We now have a list of all processes that are on the same SMP node
      * and the rank of a process that can be used to notify the progress
      * rank about participating in the formation of a communicator and an
      * MPI window. Notify master with all information needed to complete
      * the allocation */
-    if (g_state.rank == lowest_rank_on_node) {
+    if (is_notifier) {
       nb_t *nb = NULL;
       int message_size = 0;
       char *message = NULL;
@@ -2157,13 +2177,13 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
       header->operation = OP_CREATE_WIN;
       header->remote_address = NULL;
       header->local_address = NULL;
-      header->rank = 0;
+      header->rank = lowest_rank_on_node;
       header->length = sizeof(int)*(node_count+1);
       (void)memcpy(message+sizeof(header_t), &node_count, sizeof(int));
       (void)memcpy(message+sizeof(header_t)+sizeof(int), node_list, 
           sizeof(int)*node_count);
       nb = nb_wait_for_handle();
-      nb_recv(NULL, 0, my_master, nb); /* prepost ack */
+      nb_recv(&win_handle, sizeof(int), my_master, nb); /* prepost ack */
       nb_send_header(message, message_size, my_master, nb);
       nb_wait_for_all(nb);
     }
@@ -2182,28 +2202,8 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
       }
     }
 //    MPI_Win_lock_all(0,node_win);
-//    MPI_Comm_free(&node_comm);
+    MPI_Comm_free(&node_comm);
     MPI_Group_free(&node_group);
-
-
-
-
-#if DEBUG && DEBUG_VERBOSE
-    fprintf(stderr, "[%d] comex_malloc my_master=%d\n", g_state.rank, my_master);
-#endif
-
-    int smallest_rank_with_same_hostid, largest_rank_with_same_hostid; 
-    int num_progress_ranks_per_node, is_node_ranks_packed;
-    num_progress_ranks_per_node = get_num_progress_ranks_per_node();
-    is_node_ranks_packed = get_progress_rank_distribution_on_node();
-    smallest_rank_with_same_hostid = _smallest_world_rank_with_same_hostid(igroup);
-    largest_rank_with_same_hostid = _largest_world_rank_with_same_hostid(igroup);
-    is_notifier = g_state.rank == get_my_master_rank_with_same_hostid(g_state.rank,
-        g_state.node_size, smallest_rank_with_same_hostid, largest_rank_with_same_hostid,
-        num_progress_ranks_per_node, is_node_ranks_packed);
-    if (is_notifier) {
-        reg_entries_local = malloc(sizeof(reg_entry_t)*g_state.node_size);
-    }
 
     /* allocate space for registration cache entries */
     size_entries = sizeof(reg_entry_t) * igroup->size;
@@ -2231,7 +2231,6 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
     my_reg.rank = g_state.rank;
     my_reg.use_dev = 0;
     my_reg.win = node_win;
-    my_reg.comm = node_comm;
 
 #if DEBUG && DEBUG_VERBOSE
     fprintf(stderr, "[%d] comex_malloc allocated and registered local shmem\n",
@@ -2277,7 +2276,6 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
                     reg_entries[i].buf,
                     reg_entries[i].len,
                     node_win,
-                    node_comm,
                     reg_entries[i].buf,0
                   );
             if (is_notifier) {
@@ -2325,7 +2323,6 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
                     reg_entries[i].buf,
                     reg_entries[i].len,
                     node_win,
-                    node_comm,
                     memory,0
                   );
             if (is_notifier) {
@@ -2362,7 +2359,7 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
         header_t *header = NULL;
 
         reg_entries_local_size = sizeof(reg_entry_t)*reg_entries_local_count;
-        message_size = sizeof(header_t) + reg_entries_local_size;
+        message_size = sizeof(header_t) + reg_entries_local_size + sizeof(int);
         message = malloc(message_size);
         COMEX_ASSERT(message);
         header = (header_t*)message;
@@ -2372,6 +2369,8 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
         header->rank = lowest_rank_on_node;
         header->length = reg_entries_local_count;
         (void)memcpy(message+sizeof(header_t), reg_entries_local, reg_entries_local_size);
+        (void)memcpy(message+sizeof(header_t)+reg_entries_local_size,
+            &win_handle, sizeof(int));
         nb = nb_wait_for_handle();
         nb_recv(NULL, 0, my_master, nb); /* prepost ack */
         nb_send_header(message, message_size, my_master, nb);
@@ -2575,7 +2574,6 @@ int comex_free(void *ptr, comex_group_t group)
     rank_ptr_t *rank_ptrs = NULL;
     int status = 0;
     MPI_Win win;
-    MPI_Comm comm;
 
     comex_barrier(group);
 
@@ -2641,7 +2639,6 @@ int comex_free(void *ptr, comex_group_t group)
             reg_entry_t *reg_entry = reg_cache_find(world_ranks[i], ptrs[i], 0);
             if (reg_entry) {
               win = reg_entry->win;
-              comm = reg_entry->comm;
             }
 
             reg_cache_delete(world_ranks[i], ptrs[i]);
@@ -2759,7 +2756,6 @@ int comex_free(void *ptr, comex_group_t group)
 //    comex_free_local(ptr);
 //    MPI_Win_unlock_all(win);
     MPI_Win_free(&win);
-    MPI_Comm_free(&comm);
 
     /* Is this needed? */
     comex_barrier(group);
@@ -4031,6 +4027,7 @@ STATIC void _malloc_handler(
     size_t size;
     int n;
     reg_entry_t *reg_entries = (reg_entry_t*)payload;
+    int win_handle;
 
 #if DEBUG
     fprintf(stderr, "[%d] _malloc_handler proc=%d\n", g_state.rank, proc);
@@ -4039,6 +4036,8 @@ STATIC void _malloc_handler(
     COMEX_ASSERT(header);
     COMEX_ASSERT(header->operation == OP_MALLOC);
     n = header->length;
+    win_handle = ((int*)(payload + n*sizeof(reg_entry_t)))[0];
+
 
 #if DEBUG && DEBUG_VERBOSE
     fprintf(stderr, "[%d] _malloc_handler preconditions complete\n", g_state.rank);
@@ -4060,7 +4059,8 @@ STATIC void _malloc_handler(
           int lowest_rank_on_node = header->rank;
           int wrank = reg_entries[i].rank-lowest_rank_on_node;
           int disp_unit;
-          MPI_Win_shared_query(global_node_win, wrank, &size, &disp_unit,
+          MPI_Win win = global_node_window_list[win_handle];
+          MPI_Win_shared_query(win, wrank, &size, &disp_unit,
               &memory);
 #if DEBUG && DEBUG_VERBOSE
             fprintf(stderr, "[%d] _malloc_handler registering "
@@ -4076,8 +4076,7 @@ STATIC void _malloc_handler(
                     reg_entries[i].rank,
                     reg_entries[i].buf,
                     reg_entries[i].len,
-                    global_node_win,
-                    global_node_comm,
+                    win,
                     memory
                     ,reg_entries[i].use_dev
             );
@@ -4113,12 +4112,15 @@ STATIC void _create_win_handler(
   MPI_Aint size = 8;
   MPI_Group node_group;
   int ierr;
+  MPI_Win node_win;
+  MPI_Comm node_comm;
+  MPI_Fint win_handle;
 
-  server_send(NULL, 0, proc); /* ack */
+  server_send(&global_node_count, sizeof(int), proc); /* ack */
   MPI_Group_incl(g_state.group, node_count, node_list, &node_group);
-  MPI_Comm_create_group(g_state.comm, node_group, COMEX_TAG, &global_node_comm);
-  ierr = MPI_Win_allocate_shared(size,1,MPI_INFO_NULL,global_node_comm,
-      &buf, &global_node_win);
+  MPI_Comm_create_group(g_state.comm, node_group, COMEX_TAG, &node_comm);
+  ierr = MPI_Win_allocate_shared(size,1,MPI_INFO_NULL,node_comm,
+      &buf, &node_win);
   if (ierr != MPI_SUCCESS) {
     if (ierr == MPI_ERR_OTHER) {
       char msg[MPI_MAX_ERROR_STRING];
@@ -4127,8 +4129,11 @@ STATIC void _create_win_handler(
       printf("MPI_Error: %s\n",msg);
     }
   }
+  global_node_window_list[global_node_count] = node_win;
+  global_node_count++;
+  global_node_count = global_node_count%GLOBAL_NODE_WINDOW_LIST_MAX;
 //  MPI_Win_lock_all(0,global_node_win);
-//  MPI_Comm_free(&node_comm);
+  MPI_Comm_free(&node_comm);
   MPI_Group_free(&node_group);
 }
 
@@ -4138,7 +4143,6 @@ STATIC void _free_handler(header_t *header, char *payload, int proc)
     int n = header->length;
     rank_ptr_t *rank_ptrs = (rank_ptr_t*)payload;
     MPI_Win win;
-    MPI_Comm comm;
 
 #if DEBUG
     fprintf(stderr, "[%d] _free_handler proc=%d\n", g_state.rank, proc);
@@ -4153,7 +4157,6 @@ STATIC void _free_handler(header_t *header, char *payload, int proc)
             reg_entry_t *reg_entry = reg_cache_find(rank_ptrs[i].rank,
                 rank_ptrs[i].ptr, 0);
             win = reg_entry->win;
-            comm = reg_entry->comm;
             reg_cache_delete(rank_ptrs[i].rank, rank_ptrs[i].ptr);
         }
         else if (NULL == rank_ptrs[i].ptr) {
@@ -4174,7 +4177,6 @@ STATIC void _free_handler(header_t *header, char *payload, int proc)
             /* find the registered memory */
             reg_entry = reg_cache_find(rank_ptrs[i].rank, rank_ptrs[i].ptr, 0);
             win = reg_entry->win;
-            comm = reg_entry->comm;
             COMEX_ASSERT(reg_entry);
 
 #if DEBUG && DEBUG_VERBOSE
@@ -4200,7 +4202,6 @@ STATIC void _free_handler(header_t *header, char *payload, int proc)
     server_send(NULL, 0, proc); /* ack */
 //    MPI_Win_unlock_all(win);
     MPI_Win_free(&win);
-    MPI_Comm_free(&comm);
 
 }
 
