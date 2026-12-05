@@ -108,6 +108,8 @@ typedef enum {
     OP_QUIT,
     OP_MALLOC,
     OP_FREE,
+    OP_WIN_CREATE,
+    OP_WIN_FREE,
     OP_NULL
 } op_t;
 
@@ -388,6 +390,371 @@ static long devshm_fs_initial = 0;
 static long counter_open_fds = 0;
 STATIC void count_open_fds(void);
 
+/* ------------------------------------------------------------------------
+ * Shared memory for comex_malloc/comex_free from MPI_Win_allocate_shared.
+ *
+ * For each allocation, the compute ranks of the group that are served by
+ * the same progress rank (PR), plus that PR, create one shared window.
+ * The PR is told to join by a single OP_WIN_CREATE message, and inside that
+ * one handler it joins the communicator creation, the window allocation and
+ * the exchange of base addresses, then registers every segment. No state is
+ * carried between handlers, so concurrent allocations by different groups
+ * that share a PR cannot be mixed up.
+ *
+ * A window is identified on all sides by a key that every participant can
+ * compute on its own: (world rank, base address) of the first member, in
+ * group order, that allocated a non-zero size. The key is unique while the
+ * allocation is alive. The window's position of each member is its index in
+ * the member list (never a world rank difference).
+ *
+ * The registration cache is the only record: each member's segment is an
+ * entry whose `win` field holds the window. To free, the key's entry gives
+ * the window, the window's group gives the members, and each member's entry
+ * is found by its `win` field.
+ *
+ * Set GA_PR_SHM=posix to use POSIX shared memory
+ * instead (the behaviour before MPI windows); GA_PR_SHM=windows is default.
+ * ------------------------------------------------------------------------ */
+
+static int use_mpi_win = 1;
+static MPI_Comm win_parent_comm = MPI_COMM_NULL;
+
+STATIC void _win_create_handler(header_t *header, char *payload, int proc);
+STATIC void _win_free_handler(header_t *header, int proc);
+
+STATIC void _win_init()
+{
+    char *env = getenv("GA_PR_SHM");
+    int status;
+
+    use_mpi_win = 1;
+    if (env && *env) {
+        if (0 == strcasecmp(env, "posix")) {
+            use_mpi_win = 0;
+        }
+        else if (0 != strcasecmp(env, "windows")) {
+            if (0 == g_state.rank) {
+                fprintf(stderr, "GA_PR_SHM=%s not recognized (use windows or "
+                        "posix); using windows\n", env);
+            }
+        }
+    }
+    /* separate communicator so the progress rank's MPI_ANY_SOURCE receives
+     * on g_state.comm never see traffic from window creation */
+    status = MPI_Comm_dup(g_state.comm, &win_parent_comm);
+    COMEX_ASSERT(MPI_SUCCESS == status);
+}
+
+STATIC void _win_finalize()
+{
+    /* windows the user never freed are left to MPI_Finalize; their cache
+     * entries go with reg_cache_destroy */
+    if (MPI_COMM_NULL != win_parent_comm) {
+        MPI_Comm_free(&win_parent_comm);
+    }
+}
+
+/** The window whose key member is (key_rank, key_ptr); error if none. */
+STATIC MPI_Win _win_find(int key_rank, void *key_ptr)
+{
+    reg_entry_t *entry = reg_cache_find(key_rank, key_ptr, 0);
+    if (NULL == entry || MPI_WIN_NULL == entry->win || entry->buf != key_ptr) {
+        comex_error("comex_free: pointer was not allocated by comex_malloc", -1);
+    }
+    return entry->win;
+}
+
+/**
+ * Collective over the members (world ranks, last one is the PR).
+ * Allocates size bytes for the caller and registers every non-empty segment
+ * in the registration cache, tagged with the window. Returns the caller's
+ * base address (NULL if size is 0).
+ */
+STATIC void* _win_create(const int *members, int n, size_t size)
+{
+    static char empty_name[SHM_NAME_SIZE];  /* reg cache copies a name */
+    MPI_Group parent_group, group;
+    MPI_Comm comm;
+    MPI_Info info;
+    MPI_Win win;
+    void **bufs;
+    void *base = NULL;
+    int status, me, j, tag, any = 0;
+
+    /* concurrent creations on one PR have disjoint compute members, so
+     * their first member differs; ranks on a node are close together */
+    tag = 1 + members[0] % 30000;
+
+    MPI_Comm_group(win_parent_comm, &parent_group);
+    MPI_Group_incl(parent_group, n, (int*)members, &group);
+    status = MPI_Comm_create_group(win_parent_comm, group, tag, &comm);
+    COMEX_ASSERT(MPI_SUCCESS == status);
+    MPI_Group_free(&group);
+    MPI_Group_free(&parent_group);
+    MPI_Comm_rank(comm, &me);
+    COMEX_ASSERT(members[me] == g_state.rank);
+
+    MPI_Info_create(&info);
+    MPI_Info_set(info, "alloc_shared_noncontig", "true");
+    MPI_Comm_set_errhandler(comm, MPI_ERRORS_RETURN);
+    status = MPI_Win_allocate_shared((MPI_Aint)size, 1, info, comm,
+            &base, &win);
+    if (MPI_SUCCESS != status) {
+        char msg[MPI_MAX_ERROR_STRING + 128];
+        int len = 0;
+        int off = snprintf(msg, sizeof(msg),
+                "comex_malloc: MPI_Win_allocate_shared of %zu bytes failed: ",
+                size);
+        MPI_Error_string(status, msg + off, &len);
+        comex_error(msg, status);
+    }
+    MPI_Info_free(&info);
+    if (0 == size) {
+        base = NULL;
+    }
+
+    /* each member's own base address (reg cache key), in window order */
+    bufs = (void**)malloc(sizeof(void*) * n);
+    COMEX_ASSERT(bufs);
+    bufs[me] = base;
+    status = MPI_Allgather(MPI_IN_PLACE, 0, MPI_DATATYPE_NULL,
+            bufs, sizeof(void*), MPI_BYTE, comm);
+    COMEX_ASSERT(MPI_SUCCESS == status);
+    /* the window keeps its own reference to the group */
+    MPI_Comm_free(&comm);
+
+    for (j = 0; j < n; ++j) {
+        MPI_Aint qsize;
+        int disp_unit;
+        void *mapped;
+        reg_entry_t *entry;
+
+        if (NULL == bufs[j]) {
+            continue;
+        }
+        any = 1;
+        status = MPI_Win_shared_query(win, j, &qsize, &disp_unit, &mapped);
+        COMEX_ASSERT(MPI_SUCCESS == status);
+        COMEX_ASSERT(j != me || mapped == base);
+        entry = reg_cache_insert(members[j], bufs[j], (size_t)qsize,
+                empty_name,
+#if ENABLE_SYSV
+                0,
+#endif
+                mapped, 0
+#if USE_SICM
+#if SICM_OLD
+                ,NULL
+#else
+                ,nill
+#endif
+#endif
+                );
+        COMEX_ASSERT(entry);
+        entry->win = win;
+    }
+    /* callers only create a window if some member allocates memory */
+    COMEX_ASSERT(any);
+    free(bufs);
+    return base;
+}
+
+/**
+ * Collective over the window members: unregister every segment and free
+ * the window. Members come from the window's group, their segments from the
+ * registration cache entries that carry this window.
+ */
+STATIC void _win_release(MPI_Win win)
+{
+    MPI_Group win_group, parent_group;
+    int *idx, *ranks;
+    int n, j, status;
+
+    MPI_Win_get_group(win, &win_group);
+    MPI_Comm_group(win_parent_comm, &parent_group);
+    MPI_Group_size(win_group, &n);
+    idx = (int*)malloc(sizeof(int) * n);
+    ranks = (int*)malloc(sizeof(int) * n);
+    COMEX_ASSERT(idx && ranks);
+    for (j = 0; j < n; ++j) {
+        idx[j] = j;
+    }
+    /* win_parent_comm is a dup of g_state.comm: same ranks */
+    MPI_Group_translate_ranks(win_group, n, idx, parent_group, ranks);
+    MPI_Group_free(&win_group);
+    MPI_Group_free(&parent_group);
+
+    for (j = 0; j < n; ++j) {
+        reg_entry_t *entry = reg_cache_find_win(ranks[j], win);
+        if (entry) {   /* NULL: this member allocated 0 bytes */
+            status = reg_cache_delete(ranks[j], entry->buf);
+            COMEX_ASSERT(RR_SUCCESS == status);
+        }
+    }
+    free(idx);
+    free(ranks);
+
+    status = MPI_Win_free(&win);
+    COMEX_ASSERT(MPI_SUCCESS == status);
+}
+
+/**
+ * Members of igroup served by my progress rank, in group order, followed by
+ * the progress rank. Returns the number of compute members (excludes PR).
+ */
+STATIC int _win_members(comex_igroup_t *igroup, const int *world_ranks,
+        int *members, int *group_index)
+{
+    int i, n = 0;
+    int my_master = g_state.master[g_state.rank];
+    for (i = 0; i < igroup->size; ++i) {
+        if (g_state.master[world_ranks[i]] == my_master) {
+            group_index[n] = i;
+            members[n++] = world_ranks[i];
+        }
+    }
+    members[n] = my_master;
+    return n;
+}
+
+STATIC void _win_notify(int op, int key_rank, void *key_ptr,
+        const int *members, int n)
+{
+    nb_t *nb = NULL;
+    int payload = (OP_WIN_CREATE == op) ? (int)sizeof(int) * n : 0;
+    char *message = malloc(sizeof(header_t) + payload);
+    header_t *header = (header_t*)message;
+
+    COMEX_ASSERT(message);
+    MAYBE_MEMSET(header, 0, sizeof(header_t));
+    header->operation = op;
+    header->remote_address = key_ptr;
+    header->local_address = NULL;
+    header->rank = key_rank;
+    header->length = (OP_WIN_CREATE == op) ? n : 0;
+    if (payload) {
+        memcpy(message + sizeof(header_t), members, payload);
+    }
+    nb = nb_wait_for_handle();
+    nb_send_header(message, sizeof(header_t) + payload,
+            g_state.master[g_state.rank], nb);
+    nb_wait_for_all(nb);
+}
+
+STATIC int _comex_malloc_win(void *ptrs[], size_t size, comex_group_t group)
+{
+    comex_igroup_t *igroup = NULL;
+    int *world_ranks = NULL;
+    int *members = NULL;
+    int *group_index = NULL;
+    size_t *sizes = NULL;
+    void *base = NULL;
+    int i, n, any = 0, status;
+
+    COMEX_ASSERT(ptrs);
+    comex_barrier(group);
+
+    igroup = comex_get_igroup_from_group(group);
+    world_ranks = _get_world_ranks(igroup);
+    members = (int*)malloc(sizeof(int) * (igroup->size + 1));
+    group_index = (int*)malloc(sizeof(int) * igroup->size);
+    sizes = (size_t*)malloc(sizeof(size_t) * igroup->size);
+    COMEX_ASSERT(members && group_index && sizes);
+
+    sizes[igroup->rank] = size;
+    status = MPI_Allgather(MPI_IN_PLACE, 0, MPI_DATATYPE_NULL,
+            sizes, sizeof(size_t), MPI_BYTE, igroup->comm);
+    COMEX_ASSERT(MPI_SUCCESS == status);
+
+    n = _win_members(igroup, world_ranks, members, group_index);
+    for (i = 0; i < n; ++i) {
+        if (sizes[group_index[i]] > 0) any = 1;
+    }
+
+    if (any) {
+        if (members[0] == g_state.rank) {
+            _win_notify(OP_WIN_CREATE, -1, NULL, members, n + 1);
+        }
+        base = _win_create(members, n + 1, size);
+    }
+
+    /* everyone in the group learns everyone's address */
+    ptrs[igroup->rank] = base;
+    status = MPI_Allgather(MPI_IN_PLACE, 0, MPI_DATATYPE_NULL,
+            ptrs, sizeof(void*), MPI_BYTE, igroup->comm);
+    COMEX_ASSERT(MPI_SUCCESS == status);
+
+    free(sizes);
+    free(group_index);
+    free(members);
+    free(world_ranks);
+
+    comex_barrier(group);
+    return COMEX_SUCCESS;
+}
+
+STATIC int _comex_free_win(void *ptr, comex_group_t group)
+{
+    comex_igroup_t *igroup = NULL;
+    int *world_ranks = NULL;
+    int *members = NULL;
+    int *group_index = NULL;
+    void **ptrs = NULL;
+    int i, n, status;
+
+    comex_barrier(group);
+
+    igroup = comex_get_igroup_from_group(group);
+    world_ranks = _get_world_ranks(igroup);
+    members = (int*)malloc(sizeof(int) * (igroup->size + 1));
+    group_index = (int*)malloc(sizeof(int) * igroup->size);
+    ptrs = (void**)malloc(sizeof(void*) * igroup->size);
+    COMEX_ASSERT(members && group_index && ptrs);
+
+    ptrs[igroup->rank] = ptr;
+    status = MPI_Allgather(MPI_IN_PLACE, 0, MPI_DATATYPE_NULL,
+            ptrs, sizeof(void*), MPI_BYTE, igroup->comm);
+    COMEX_ASSERT(MPI_SUCCESS == status);
+
+    n = _win_members(igroup, world_ranks, members, group_index);
+    for (i = 0; i < n; ++i) {
+        if (NULL != ptrs[group_index[i]]) {
+            int key_rank = members[i];
+            void *key_ptr = ptrs[group_index[i]];
+            MPI_Win win = _win_find(key_rank, key_ptr);
+            if (members[0] == g_state.rank) {
+                _win_notify(OP_WIN_FREE, key_rank, key_ptr, NULL, 0);
+            }
+            _win_release(win);
+            break;
+        }
+    }
+
+    free(ptrs);
+    free(group_index);
+    free(members);
+    free(world_ranks);
+
+    comex_barrier(group);
+    return COMEX_SUCCESS;
+}
+
+STATIC void _win_create_handler(header_t *header, char *payload, int proc)
+{
+    COMEX_ASSERT(OP_WIN_CREATE == header->operation);
+    COMEX_ASSERT(header->length >= 2);
+    COMEX_ASSERT(((int*)payload)[header->length - 1] == g_state.rank);
+    (void)proc;
+    (void)_win_create((int*)payload, header->length, 0);
+}
+
+STATIC void _win_free_handler(header_t *header, int proc)
+{
+    (void)proc;
+    _win_release(_win_find(header->rank, header->remote_address));
+}
+
+
 int _comex_init(MPI_Comm comm)
 {
     int status = 0;
@@ -659,6 +1026,8 @@ int _comex_init(MPI_Comm comm)
      * world rank and size */
     reg_cache_init(g_state.size);
 
+    _win_init();
+
     _malloc_semaphore();
 
 #if DEBUG
@@ -831,6 +1200,8 @@ int comex_finalize()
 #endif
 
     MPI_Barrier(g_state.comm);
+
+    _win_finalize();
 
     /* reg_cache */
     reg_cache_destroy();
@@ -1445,17 +1816,18 @@ STATIC char* _generate_shm_name(int rank)
 }
 
 
+/* Local buffers are never mapped by another process (handlers only look up
+ * the target's memory), so they do not need to be shared. Page aligned, as
+ * the shared-memory version was. */
 void* comex_malloc_local(size_t size)
 {
-    reg_entry_t *reg_entry;
     void *memory = NULL;
 
     if (size > 0) {
-        reg_entry = _comex_malloc_local(size);
-        memory = reg_entry->mapped;
-    }
-    else {
-        memory = NULL;
+        long page = sysconf(_SC_PAGESIZE);
+        if (0 != posix_memalign(&memory, page > 0 ? (size_t)page : 4096, size)) {
+            comex_error("comex_malloc_local: posix_memalign", -1);
+        }
     }
 
     return memory;
@@ -1663,6 +2035,14 @@ void _shmctl_err(int flag)
 
 
 int comex_free_local(void *ptr)
+{
+    free(ptr);
+    return COMEX_SUCCESS;
+}
+
+
+/* free this rank's own POSIX shared-memory segment (GA_PR_SHM=posix) */
+STATIC int _comex_free_local_shm(void *ptr)
 {
 #if ENABLE_SYSV
     key_t key;
@@ -2379,6 +2759,10 @@ int comex_malloc(void *ptrs[], size_t size, comex_group_t group)
     reg_entry_t *reg_entries_local = NULL;
     int status = 0;
 
+    if (use_mpi_win) {
+        return _comex_malloc_win(ptrs, size, group);
+    }
+
     /* preconditions */
     COMEX_ASSERT(ptrs);
    
@@ -2628,6 +3012,12 @@ int comex_malloc_mem_dev(void *ptrs[], size_t size, comex_group_t group,
     idevice.count = 0;
     idevice.devices = NULL;
 #endif
+
+    /* SICM device placement needs POSIX shm files; with MPI windows
+     * (GA_PR_SHM=windows) device requests get ordinary window memory */
+    if (use_mpi_win) {
+        return _comex_malloc_win(ptrs, size, group);
+    }
 
     printf("p[%d] calling comex_malloc_mem_dev\n",g_state.rank);
     /* preconditions */
@@ -2991,6 +3381,10 @@ int comex_free(void *ptr, comex_group_t group)
     rank_ptr_t *rank_ptrs = NULL;
     int status = 0;
 
+    if (use_mpi_win) {
+        return _comex_free_win(ptr, group);
+    }
+
     comex_barrier(group);
 
 #if DEBUG
@@ -3176,7 +3570,7 @@ int comex_free(void *ptr, comex_group_t group)
     free(world_ranks);
 
     /* remove my ptr from reg cache and free ptr */
-    comex_free_local(ptr);
+    _comex_free_local_shm(ptr);
 
     /* Is this needed? */
     comex_barrier(group);
@@ -3198,6 +3592,10 @@ int comex_free_dev(void *ptr, comex_group_t group)
     int reg_entries_local_count = 0;
     rank_ptr_t *rank_ptrs = NULL;
     int status = 0;
+
+    if (use_mpi_win) {
+        return _comex_free_win(ptr, group);
+    }
 
     comex_barrier(group);
 
@@ -3516,6 +3914,12 @@ STATIC void _progress_server()
             case OP_FREE:
                 _free_handler(header, payload, source);
                 break;
+            case OP_WIN_CREATE:
+                _win_create_handler(header, payload, source);
+                break;
+            case OP_WIN_FREE:
+                _win_free_handler(header, source);
+                break;
             default:
                 fprintf(stderr, "[%d] header operation not recognized: %d\n",
                         g_state.rank, header->operation);
@@ -3534,6 +3938,8 @@ STATIC void _progress_server()
     free(lq_heads);
 
     MPI_Barrier(g_state.comm);
+
+    _win_finalize();
 
     /* reg_cache */
     reg_cache_destroy();
