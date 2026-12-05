@@ -54,11 +54,38 @@ Above environmental settings sets 2 Progress-Ranks/node and CYCLIC distribution
 The two groups are (0,2,4,6) and (1,3,5,7)
 Here, MPI ranks 6 and 7 are Progress-Ranks on the node
 
+Shared memory: MPI windows or POSIX
+------
+Memory shared between the ranks of a node and their Progress-Rank (global
+array data) is allocated with `MPI_Win_allocate_shared` by default. The
+previous implementation, POSIX shared memory (`shm_open`/`mmap`), can be
+selected at run time with the environment variable GA_PR_SHM:
+```
+$ export GA_PR_SHM=windows   # default: MPI shared-memory windows
+$ export GA_PR_SHM=posix     # POSIX shared memory
+```
+In both modes the per-rank semaphores that protect accumulates are named
+POSIX semaphores (`sem_open`), as before; unnamed `sem_init` semaphores are
+not implemented on macOS.
+The value is case-insensitive and must be the same on all ranks. An
+unrecognized value prints a warning and uses windows.
+
+With windows, no files are created in /dev/shm by GA itself (the MPI library
+manages the segments), and allocation sizes are limited by what the MPI
+library can allocate in shared memory. If an allocation fails, GA aborts with
+a message giving the requested size.
+
+SICM (configure `--with-sicm`) is supported only with GA_PR_SHM=posix, as in
+earlier releases: `comex_malloc_mem_dev` places the memory on the requested
+device through a SICM arena backed by a POSIX shared-memory file. MPI windows
+cannot place memory on a chosen device, so with GA_PR_SHM=windows
+`comex_malloc_mem_dev` ignores the device and allocates ordinary window memory.
+
 Other notes on MPI Progress-Rank
 ------
 These are notes describing the MPI Progress ranks runtime. These notes are intended to help developers navigate the contents of these files and to locate specific functionality.
 
-The MPI-PR is intended to be the highest-performing MPI-1 compatible ARMCI/ComEx runtime.  It uses only features from the MPI-1 standard and provides asynchronous progress.  Posix shared memory is used extensively.
+The MPI-PR is intended to be the highest-performing ARMCI/ComEx runtime with asynchronous progress. Node-shared memory comes from MPI-3 shared-memory windows by default, or from POSIX shared memory with GA_PR_SHM=posix (see above).
 
 Asynchronous progress is made by reserving one MPI rank per compute node, taken
 from MPI_COMM_WORLD, and using posix shared memory between the reserved
@@ -79,6 +106,8 @@ concept. A 'header' message is sent first to the progress engine indicating the
 type of request, e.g., OP_PUT, OP_ACC_INT. A complete listing of the request
 types is defined in an enumerated list at the top of [comex.c](comex.c). The header contains enough information to complete the request such as source and destination pointers, source and destination ranks, etc. After a header message is sent, any data payload is sent as a separate message. The intent was to let MPI directly use the buffer pointers in case the buffers were allocated using any special, network-specific allocator. Otherwise, a data payload could have been mem-copied to the end of the header message (this is done in the MPI-PR implementation as an optimization).
 
-Posix shared memory is used between all ranks on a compute node, including the reserved progress rank.  When `comex_malloc` is called (collectively), it calls `comex_malloc_local` that creates the shared memory buffer on each user-level MPI rank.  The posix shmem names associated with each buffer is collectively exchanged with all ranks on the node so that all ranks on the same node can access each other's memory directly.  The progress rank does not allocate memory, but rather attaches to all segments allocated on it's node-local ranks.  The shmem name is guaranteed to be unique to the UID and PID and uses an internal counter.
+With GA_PR_SHM=windows (default), `comex_malloc` (collective) creates one shared window per Progress-Rank for each allocation, containing the calling group's ranks served by that Progress-Rank and the Progress-Rank itself. The notifier rank sends a single OP_WIN_CREATE message, and the Progress-Rank joins the communicator creation, the window allocation and the exchange of base addresses inside that one handler, then registers every segment in its registration cache. `comex_free` sends OP_WIN_FREE and all members call `MPI_Win_free`. A window is identified by the world rank and base address of its first member with a non-zero size, which every participant can compute independently. The registration cache is the only record of a window: each segment's entry (`reg_entry_t`) carries the `MPI_Win` in its `win` field (`MPI_WIN_NULL` for POSIX segments). To free, the key's entry gives the window, `MPI_Win_get_group` gives the members, and `reg_cache_find_win` finds each member's entry. Local buffers from `comex_malloc_local` are not shared with any other process and are ordinary page-aligned memory.
+
+With GA_PR_SHM=posix, shared memory is used between all ranks on a compute node, including the reserved progress rank.  When `comex_malloc` is called (collectively), it calls `comex_malloc_local` that creates the shared memory buffer on each user-level MPI rank.  The posix shmem names associated with each buffer is collectively exchanged with all ranks on the node so that all ranks on the same node can access each other's memory directly.  The progress rank does not allocate memory, but rather attaches to all segments allocated on it's node-local ranks.  The shmem name is guaranteed to be unique to the UID and PID and uses an internal counter.
 
 There are a finite number of user-level non-blocking handles. This is set using the environment variable COMEX_MAX_NB_OUTSTANDING. This controls the size of an allocated array of our non-blocking handle data structure nb_t. The nb_t structure contains linked lists of MPI_Request objects associated with the given user-level handle. It is slightly more complicated than that since get requests might be using the packing optimization where the request is first compressed into a contiguous buffer. The stride information is kept with the nb_t message so that the received buffer can be unpacked. All memory is freed when operations complete.

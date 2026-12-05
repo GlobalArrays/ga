@@ -535,6 +535,7 @@ reg_cache_insert(int rank, void *buf, size_t len, const char *name,
     node->key = key;
 #endif
     node->mapped = mapped;
+    node->win = MPI_WIN_NULL;
     node->next = NULL;
 #if USE_SICM
     node->device = device;
@@ -619,6 +620,32 @@ reg_cache_delete(int rank, void *buf)
 }
 
 
+/**
+ * Find the region of rank that belongs to the shared window win.
+ *
+ * @param[in] rank  rank owning the region
+ * @param[in] win   window handle (not MPI_WIN_NULL)
+ *
+ * @return the entry, or NULL if rank has no region in win (size 0)
+ */
+reg_entry_t *
+reg_cache_find_win(int rank, MPI_Win win)
+{
+    reg_entry_t *runner = NULL;
+
+    COMEX_ASSERT(NULL != reg_cache);
+    COMEX_ASSERT(0 <= rank && rank < reg_nprocs);
+    COMEX_ASSERT(MPI_WIN_NULL != win);
+
+    for (runner = reg_cache[rank]; runner; runner = runner->next) {
+        if (runner->win == win) {
+            return runner;
+        }
+    }
+    return NULL;
+}
+
+
 reg_return_t reg_cache_nullify(reg_entry_t *node)
 {
 #if DEBUG
@@ -632,6 +659,7 @@ reg_return_t reg_cache_nullify(reg_entry_t *node)
     node->mapped = NULL;
     node->rank = -1;
     node->use_dev = 0;
+    node->win = MPI_WIN_NULL;
     (void)memset(node->name, 0, SHM_NAME_SIZE);
 
     return RR_SUCCESS;

@@ -6,6 +6,7 @@
 //#include <sicm_impl.h>
 #endif
 #include <stddef.h>
+#include <mpi.h>
 // #define ENABLE_SYSV
 #if ENABLE_SYSV
 #include <sys/ipc.h>
@@ -29,6 +30,8 @@ typedef struct _reg_entry_t {
     void *mapped;               /**< starting address of mmap'd region */
     int rank;                   /**< rank where this region lives */
     int use_dev;                /**< memory is on a device */
+    MPI_Win win;                /**< MPI shared window holding this region
+                                     (GA_PR_SHM=windows), else MPI_WIN_NULL */
 #if ENABLE_SYSV
     char name[2*SHM_NAME_SIZE];   /**< name of region */
     key_t key;
@@ -52,6 +55,7 @@ typedef struct _reg_entry_t {
 reg_return_t reg_cache_init(int nprocs);
 reg_return_t reg_cache_destroy();
 reg_entry_t *reg_cache_find(int rank, void *buf, size_t len);
+reg_entry_t *reg_cache_find_win(int rank, MPI_Win win);
 reg_entry_t *reg_cache_insert(int rank, void *buf, size_t len, const char *name,
 #if ENABLE_SYSV
     key_t key,
