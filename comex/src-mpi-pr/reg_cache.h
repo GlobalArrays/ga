@@ -55,7 +55,6 @@ typedef struct _reg_entry_t {
 reg_return_t reg_cache_init(int nprocs);
 reg_return_t reg_cache_destroy();
 reg_entry_t *reg_cache_find(int rank, void *buf, size_t len);
-reg_entry_t *reg_cache_find_win(int rank, MPI_Win win);
 reg_entry_t *reg_cache_insert(int rank, void *buf, size_t len, const char *name,
 #if ENABLE_SYSV
     key_t key,

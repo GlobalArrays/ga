@@ -620,32 +620,6 @@ reg_cache_delete(int rank, void *buf)
 }
 
 
-/**
- * Find the region of rank that belongs to the shared window win.
- *
- * @param[in] rank  rank owning the region
- * @param[in] win   window handle (not MPI_WIN_NULL)
- *
- * @return the entry, or NULL if rank has no region in win (size 0)
- */
-reg_entry_t *
-reg_cache_find_win(int rank, MPI_Win win)
-{
-    reg_entry_t *runner = NULL;
-
-    COMEX_ASSERT(NULL != reg_cache);
-    COMEX_ASSERT(0 <= rank && rank < reg_nprocs);
-    COMEX_ASSERT(MPI_WIN_NULL != win);
-
-    for (runner = reg_cache[rank]; runner; runner = runner->next) {
-        if (runner->win == win) {
-            return runner;
-        }
-    }
-    return NULL;
-}
-
-
 reg_return_t reg_cache_nullify(reg_entry_t *node)
 {
 #if DEBUG
