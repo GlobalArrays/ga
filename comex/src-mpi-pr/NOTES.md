@@ -57,18 +57,33 @@ Here, MPI ranks 6 and 7 are Progress-Ranks on the node
 Shared memory: MPI windows or POSIX
 ------
 Memory shared between the ranks of a node and their Progress-Rank (global
-array data) is allocated with `MPI_Win_allocate_shared` by default. The
-previous implementation, POSIX shared memory (`shm_open`/`mmap`), can be
-selected at run time with the environment variable GA_PR_SHM:
+array data) is allocated either with `MPI_Win_allocate_shared` (windows) or
+with POSIX shared memory (`shm_open`/`mmap`, the older implementation).
+
+The default is chosen when GA is configured. Windows are the default for:
+
+| MPI | minimum version |
+| --- | --- |
+| Open MPI | 4.1.4 |
+| MPICH | 4.3.0 |
+| Cray MPICH | 9.1.0 |
+
+Older versions of these, any other MPI (including MPICH/OpenMPI derivatives) 
+default to POSIX. The result is `ENABLE_MPI3_FEATURES` in comex's 
+`config.h` (1: windows), and configure prints it.
+
+The environment variable GA_PR_SHM overrides the default at run time:
 ```
-$ export GA_PR_SHM=windows   # default: MPI shared-memory windows
+$ export GA_PR_SHM=windows   # MPI shared-memory windows
 $ export GA_PR_SHM=posix     # POSIX shared memory
 ```
+Choosing windows on an MPI that was not detected as suitable prints a
+warning.
 In both modes the per-rank semaphores that protect accumulates are named
 POSIX semaphores (`sem_open`), as before; unnamed `sem_init` semaphores are
 not implemented on macOS.
 The value is case-insensitive and must be the same on all ranks. An
-unrecognized value prints a warning and uses windows.
+unrecognized value prints a warning and uses the default.
 
 With windows, no files are created in /dev/shm by GA itself (the MPI library
 manages the segments), and allocation sizes are limited by what the MPI
@@ -85,7 +100,7 @@ Other notes on MPI Progress-Rank
 ------
 These are notes describing the MPI Progress ranks runtime. These notes are intended to help developers navigate the contents of these files and to locate specific functionality.
 
-The MPI-PR is intended to be the highest-performing ARMCI/ComEx runtime with asynchronous progress. Node-shared memory comes from MPI-3 shared-memory windows by default, or from POSIX shared memory with GA_PR_SHM=posix (see above).
+The MPI-PR is intended to be the highest-performing ARMCI/ComEx runtime with asynchronous progress. Node-shared memory comes from MPI-3 shared-memory windows or from POSIX shared memory; the default depends on the MPI library and GA_PR_SHM overrides it (see above).
 
 Asynchronous progress is made by reserving one MPI rank per compute node, taken
 from MPI_COMM_WORLD, and using posix shared memory between the reserved
@@ -106,7 +121,7 @@ concept. A 'header' message is sent first to the progress engine indicating the
 type of request, e.g., OP_PUT, OP_ACC_INT. A complete listing of the request
 types is defined in an enumerated list at the top of [comex.c](comex.c). The header contains enough information to complete the request such as source and destination pointers, source and destination ranks, etc. After a header message is sent, any data payload is sent as a separate message. The intent was to let MPI directly use the buffer pointers in case the buffers were allocated using any special, network-specific allocator. Otherwise, a data payload could have been mem-copied to the end of the header message (this is done in the MPI-PR implementation as an optimization).
 
-With GA_PR_SHM=windows (default), `comex_malloc` (collective) creates one shared window per Progress-Rank for each allocation, containing the calling group's ranks served by that Progress-Rank and the Progress-Rank itself. The notifier rank sends a single OP_WIN_CREATE message, and the Progress-Rank joins the communicator creation, the window allocation and the exchange of base addresses inside that one handler, then registers every segment in its registration cache. `comex_free` gathers the members' base addresses, sends them with the member list in OP_WIN_FREE, and all members call `MPI_Win_free`. A window is identified by the world rank and base address of its first member with a non-zero size, which every participant can compute independently. The registration cache is the only record of a window: each segment's entry (`reg_entry_t`) carries the `MPI_Win` in its `win` field (`MPI_WIN_NULL` for POSIX segments). To free, the key's entry gives the window and each member's entry is deleted by its base address. Local buffers from `comex_malloc_local` are not shared with any other process and are ordinary page-aligned memory.
+With windows, `comex_malloc` (collective) creates one shared window per Progress-Rank for each allocation, containing the calling group's ranks served by that Progress-Rank and the Progress-Rank itself. The notifier rank sends a single OP_WIN_CREATE message, and the Progress-Rank joins the communicator creation, the window allocation and the exchange of base addresses inside that one handler, then registers every segment in its registration cache. `comex_free` gathers the members' base addresses, sends them with the member list in OP_WIN_FREE, and all members call `MPI_Win_free`. A window is identified by the world rank and base address of its first member with a non-zero size, which every participant can compute independently. The registration cache is the only record of a window: each segment's entry (`reg_entry_t`) carries the `MPI_Win` in its `win` field (`MPI_WIN_NULL` for POSIX segments). To free, the key's entry gives the window and each member's entry is deleted by its base address. Local buffers from `comex_malloc_local` are not shared with any other process and are ordinary page-aligned memory.
 
 With GA_PR_SHM=posix, shared memory is used between all ranks on a compute node, including the reserved progress rank.  When `comex_malloc` is called (collectively), it calls `comex_malloc_local` that creates the shared memory buffer on each user-level MPI rank.  The posix shmem names associated with each buffer is collectively exchanged with all ranks on the node so that all ranks on the same node can access each other's memory directly.  The progress rank does not allocate memory, but rather attaches to all segments allocated on it's node-local ranks.  The shmem name is guaranteed to be unique to the UID and PID and uses an internal counter.
 

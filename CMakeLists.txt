@@ -124,6 +124,7 @@ option (F2C_HIDDEN_STRING_LENGTH_AFTER_ARGS "Fortran/C interface property" ON)
 message(STATUS "Checking MPI ...")
 find_package (MPI REQUIRED)
 set(GA_EXTRA_LIBS ${GA_EXTRA_LIBS} MPI::MPI_C)
+include(ga-mpi-version)
 
 if(ENABLE_COVERAGE)
   add_compile_options(--coverage)

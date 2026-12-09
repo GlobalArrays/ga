@@ -58,6 +58,9 @@
 #cmakedefine MPI_PT
 #cmakedefine MPI_TS
 
+/* 1: the MPI library supports the MPI-3 features GA uses (ga-mpi-version.cmake) */
+#cmakedefine01 ENABLE_MPI3_FEATURES
+
 #cmakedefine01 MSG_COMMS_MPI
 #cmakedefine01 ENABLE_ARMCI_MEM_OPTION
 #cmakedefine ENABLE_CUDA_MEM

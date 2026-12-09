@@ -4,6 +4,10 @@
 #cmakedefine01 COMEX_NETWORK_MPI_PT
 #cmakedefine01 COMEX_NETWORK_MPI_TS
 
+/* 1: the MPI library supports the MPI-3 features GA uses, set by
+ * cmake/ga-mpi-version.cmake; MPI-PR: GA_PR_SHM defaults to windows */
+#cmakedefine01 ENABLE_MPI3_FEATURES
+
 #cmakedefine01 HAVE_BLAS
 
 #define BLAS_CAXPY ${CM_BLAS_CAXPY}

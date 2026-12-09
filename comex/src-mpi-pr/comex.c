@@ -413,11 +413,13 @@ STATIC void count_open_fds(void);
  * (OP_WIN_FREE); every participant then finds the window from the key's
  * entry and deletes each member's entry by its address.
  *
- * Set GA_PR_SHM=posix to use POSIX shared memory
- * instead (the behaviour before MPI windows); GA_PR_SHM=windows is default.
+ * The default is set at configure time: ENABLE_MPI3_FEATURES=1
+ * when the MPI implementation is known to handle shared windows well,
+ * else POSIX shared memory is the default. 
+ * GA_PR_SHM=windows or GA_PR_SHM=posix overrides it.
  * ------------------------------------------------------------------------ */
 
-static int use_mpi_win = 1;
+static int use_mpi_win = ENABLE_MPI3_FEATURES;
 static MPI_Comm win_parent_comm = MPI_COMM_NULL;
 
 STATIC void _win_create_handler(header_t *header, char *payload, int proc);
@@ -428,16 +430,23 @@ STATIC void _win_init()
     char *env = getenv("GA_PR_SHM");
     int status;
 
-    use_mpi_win = 1;
+    use_mpi_win = ENABLE_MPI3_FEATURES;
     if (env && *env) {
         if (0 == strcasecmp(env, "posix")) {
             use_mpi_win = 0;
         }
-        else if (0 != strcasecmp(env, "windows")) {
-            if (0 == g_state.rank) {
-                fprintf(stderr, "GA_PR_SHM=%s not recognized (use windows or "
-                        "posix); using windows\n", env);
+        else if (0 == strcasecmp(env, "windows")) {
+            use_mpi_win = 1;
+            if (!ENABLE_MPI3_FEATURES && 0 == g_state.rank) {
+                fprintf(stderr, "GA_PR_SHM=windows: this MPI was not detected "
+                        "as supporting shared windows well; use at your own "
+                        "risk\n");
             }
+        }
+        else if (0 == g_state.rank) {
+            fprintf(stderr, "GA_PR_SHM=%s not recognized (use windows or "
+                    "posix); using %s\n", env,
+                    use_mpi_win ? "windows" : "posix");
         }
     }
     /* separate communicator so the progress rank's MPI_ANY_SOURCE receives
