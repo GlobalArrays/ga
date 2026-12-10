@@ -535,6 +535,7 @@ reg_cache_insert(int rank, void *buf, size_t len, const char *name,
     node->key = key;
 #endif
     node->mapped = mapped;
+    node->win = MPI_WIN_NULL;
     node->next = NULL;
 #if USE_SICM
     node->device = device;
@@ -632,6 +633,7 @@ reg_return_t reg_cache_nullify(reg_entry_t *node)
     node->mapped = NULL;
     node->rank = -1;
     node->use_dev = 0;
+    node->win = MPI_WIN_NULL;
     (void)memset(node->name, 0, SHM_NAME_SIZE);
 
     return RR_SUCCESS;
