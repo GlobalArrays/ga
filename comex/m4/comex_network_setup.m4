@@ -141,22 +141,6 @@ AS_IF([test "x$happy" = xyes],
     [$2])
 ])dnl
 
-# _COMEX_NETWORK_PORTALS4([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
-# -------------------------------------------------------------------
-AC_DEFUN([_COMEX_NETWORK_PORTALS4], [
-AC_MSG_NOTICE([searching for PORTALS4...])
-happy=yes
-AS_IF([test "x$happy" = xyes],
-    [AC_CHECK_HEADER([portals4.h], [], [happy=no])])
-AS_IF([test "x$happy" = xyes],
-    [AC_SEARCH_LIBS([PtlInit], [portals4], [], [happy=no])])
-AS_IF([test "x$happy" = xyes],
-    [AC_SEARCH_LIBS([PtlFini], [portals4], [], [happy=no])])
-AS_IF([test "x$happy" = xyes],
-    [comex_network=PORTALS4; with_portals4=yes; $1],
-    [$2])
-])dnl
-
 # _COMEX_NETWORK_OFI([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
 # -------------------------------------------------------------------
 AC_DEFUN([_COMEX_NETWORK_OFI], [
@@ -210,7 +194,6 @@ _COMEX_NETWORK_WITH([mpi-mt],    [MPI-2 multi-threading])
 _COMEX_NETWORK_WITH([mpi-pt],    [MPI-2 multi-threading with progress thread])
 _COMEX_NETWORK_WITH([mpi-pr],    [MPI-1 two-sided with progress rank])
 _COMEX_NETWORK_WITH([mpi3],      [MPI-3 one-sided])
-_COMEX_NETWORK_WITH([portals4],  [Portals4])
 _COMEX_NETWORK_WITH([ofi],       [OFI])
 # Temporarily add COMEX_NETWORK_CPPFLAGS to CPPFLAGS.
 comex_save_CPPFLAGS="$CPPFLAGS"; CPPFLAGS="$CPPFLAGS $COMEX_NETWORK_CPPFLAGS"
@@ -220,8 +203,6 @@ comex_save_LDFLAGS="$LDFLAGS"; LDFLAGS="$LDFLAGS $COMEX_NETWORK_LDFLAGS"
 comex_save_LIBS="$LIBS"; LIBS="$COMEX_NETWORK_LIBS $LIBS"
 AS_IF([test "x$enable_autodetect" = xyes],
     [AC_MSG_NOTICE([searching for COMEX_NETWORK...])
-     AS_IF([test "x$comex_network" = x && test "x$with_portals4" != xno],
-        [_COMEX_NETWORK_PORTALS4()])
      AS_IF([test "x$comex_network" = x && test "x$with_ofi" != xno],
         [_COMEX_NETWORK_OFI()])
      AS_IF([test "x$comex_network" = x],
@@ -249,9 +230,6 @@ AS_IF([test "x$enable_autodetect" = xyes],
               AS_IF([test "x$comex_network" = xMPI3],
                  [_COMEX_NETWORK_MPI3([],
                     [AC_MSG_ERROR([test for COMEX_NETWORK=MPI3 failed])])])
-              AS_IF([test "x$comex_network" = xPORTALS4],
-                 [_COMEX_NETWORK_PORTALS4([],
-                    [AC_MSG_ERROR([test for COMEX_NETWORK=PORTALS4 failed])])])
               AS_IF([test "x$comex_network" = xOFI],
                  [_COMEX_NETWORK_OFI([],
                     [AC_MSG_ERROR([test for COMEX_NETWORK=OFI failed])])])
@@ -263,7 +241,6 @@ AS_IF([test "x$enable_autodetect" = xyes],
          _COMEX_NETWORK_WARN([mpi-pt])
          _COMEX_NETWORK_WARN([mpi-pr])
          _COMEX_NETWORK_WARN([mpi3])
-         _COMEX_NETWORK_WARN([portals4])
          _COMEX_NETWORK_WARN([ofi])
          AC_MSG_ERROR([please select only one comex network])])])
 # Remove COMEX_NETWORK_CPPFLAGS from CPPFLAGS.
@@ -277,14 +254,12 @@ _COMEX_NETWORK_AM_CONDITIONAL([mpi-mt])
 _COMEX_NETWORK_AM_CONDITIONAL([mpi-pt])
 _COMEX_NETWORK_AM_CONDITIONAL([mpi-pr])
 _COMEX_NETWORK_AM_CONDITIONAL([mpi3])
-_COMEX_NETWORK_AM_CONDITIONAL([portals4])
 _COMEX_NETWORK_AM_CONDITIONAL([ofi])
 _COMEX_NETWORK_AC_DEFINE([mpi-ts])
 _COMEX_NETWORK_AC_DEFINE([mpi-mt])
 _COMEX_NETWORK_AC_DEFINE([mpi-pt])
 _COMEX_NETWORK_AC_DEFINE([mpi-pr])
 _COMEX_NETWORK_AC_DEFINE([mpi3])
-_COMEX_NETWORK_AC_DEFINE([portals4])
 _COMEX_NETWORK_AC_DEFINE([ofi])
 AC_SUBST([COMEX_NETWORK_LDFLAGS])
 AC_SUBST([COMEX_NETWORK_LIBS])
