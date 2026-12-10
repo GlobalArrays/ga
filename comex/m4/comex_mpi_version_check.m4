@@ -16,14 +16,16 @@ AC_DEFUN([COMEX_CHECK_MPI3_FEATURES], [
 
     # Detect MPI implementation and verify version thresholds
     comex_mpi_impl_desc="unknown"
-    comex_mpi3_features_ok=yes
+    # Only Open MPI, MPICH, Cray MPICH and Intel MPI are supported; anything
+    # else is "no"
+    comex_mpi3_features_ok=no
 
     AC_PREPROC_IFELSE(
       [AC_LANG_PROGRAM([[
 #include <mpi.h>
 #if defined(CRAY_MPICH_VERSION)
 #  error "DETECTED_CRAY_MPICH"
-#elif defined(I_MPI_NUMVERSION)
+#elif defined(I_MPI_VERSION) || defined(I_MPI_NUMVERSION)
 #  error "DETECTED_INTEL_MPI"
 #elif defined(MPICH_NUMVERSION)
 #  error "DETECTED_MPICH"
@@ -55,6 +57,7 @@ _ACEOF
             : ${comex_cray_rev:=0}
 
             # Enforce Cray MPICH >= 9.1.0
+            comex_mpi3_features_ok=yes
             AS_IF([test "$comex_cray_maj" -lt 9], [
               comex_mpi3_features_ok=no
             ], [test "$comex_cray_maj" -eq 9 && test "$comex_cray_min" -lt 1], [
@@ -66,7 +69,19 @@ _ACEOF
           ])
 
         ], [grep "DETECTED_INTEL_MPI" conftest.err >/dev/null 2>&1], [
-          comex_mpi_impl_desc="Intel MPI"
+          # I_MPI_NUMVERSION = MAJOR*10000000 + MINOR*100000 + ...
+          AC_COMPUTE_INT([comex_impi_numver], [I_MPI_NUMVERSION], [[#include <mpi.h>]], [comex_impi_numver=0])
+          comex_impi_maj=$(( comex_impi_numver / 10000000 ))
+          comex_impi_min=$(( (comex_impi_numver % 10000000) / 100000 ))
+          comex_mpi_impl_desc="Intel MPI $comex_impi_maj.$comex_impi_min"
+
+          # Enforce Intel MPI >= 2021.18
+          comex_mpi3_features_ok=yes
+          AS_IF([test "$comex_impi_maj" -lt 2021], [
+            comex_mpi3_features_ok=no
+          ], [test "$comex_impi_maj" -eq 2021 && test "$comex_impi_min" -lt 18], [
+            comex_mpi3_features_ok=no
+          ])
 
         ], [grep "DETECTED_MPICH" conftest.err >/dev/null 2>&1], [
           AC_COMPUTE_INT([comex_mpich_numver], [MPICH_NUMVERSION], [[#include <mpi.h>]], [comex_mpich_numver=0])
@@ -76,6 +91,7 @@ _ACEOF
           comex_mpi_impl_desc="MPICH $comex_mpich_maj.$comex_mpich_min.$comex_mpich_rev"
 
           # Enforce MPICH > comex_mpich_min_ver
+          comex_mpi3_features_ok=yes
           AS_IF([test "$comex_mpich_numver" -le "$comex_mpich_min_ver"], [
             comex_mpi3_features_ok=no
           ])
@@ -87,6 +103,7 @@ _ACEOF
           comex_mpi_impl_desc="Open MPI $comex_ompi_maj.$comex_ompi_min.$comex_ompi_rel"
 
           # Enforce Open MPI >= 4.1.4
+          comex_mpi3_features_ok=yes
           AS_IF([test "$comex_ompi_maj" -lt 4], [
             comex_mpi3_features_ok=no
           ], [test "$comex_ompi_maj" -eq 4 && test "$comex_ompi_min" -lt 1], [
@@ -110,7 +127,7 @@ _ACEOF
     ], [
       ENABLE_MPI3_FEATURES=0
       AC_DEFINE([ENABLE_MPI3_FEATURES], [0], [Define to 1 if MPI-3 features are enabled.])
-      m4_default([$2], [AC_MSG_WARN([Detected $comex_mpi_impl_desc; ARMCI_NETWORK=MPI-PR recommends MPICH > $comex_mpich_min_human, Cray MPICH >= 9.1.0, or Open MPI >= 4.1.4; setting ENABLE_MPI3_FEATURES=0.])])
+      m4_default([$2], [AC_MSG_WARN([Detected $comex_mpi_impl_desc; ARMCI_NETWORK=MPI-PR recommends MPICH > $comex_mpich_min_human, Cray MPICH >= 9.1.0, Intel MPI >= 2021.18, or Open MPI >= 4.1.4; setting ENABLE_MPI3_FEATURES=0.])])
     ])
   ], [
     $1
