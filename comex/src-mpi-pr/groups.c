@@ -316,7 +316,7 @@ int comex_group_create(
     printf("[%d] comex_group_create before crazy logic\n", RANK_OR_PID);
 #endif
     {
-#if MPI_VERSION < 3
+#if !ENABLE_MPI3_FEATURES
         MPI_Comm comm, comm1, comm2;
         int lvl=1, local_ldr_pos;
 #endif
@@ -329,7 +329,7 @@ int comex_group_create(
 #endif
             return COMEX_SUCCESS;
         }
-#if MPI_VERSION >= 3
+#if ENABLE_MPI3_FEATURES
         /* Collective only over the members of the group. The pairwise
          * MPI_Intercomm_create/MPI_Intercomm_merge construction below opens
          * network (TCP) connections in MPICH ch4:ofi even within a node,

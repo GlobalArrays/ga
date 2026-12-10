@@ -16,15 +16,18 @@ AC_DEFUN([COMEX_CHECK_MPI3_FEATURES], [
 
     # Detect MPI implementation and verify version thresholds
     comex_mpi_impl_desc="unknown"
-    comex_mpi3_features_ok=yes
+    # Only Open MPI, MPICH and Cray MPICH are supported; anything else is "no"
+    comex_mpi3_features_ok=no
 
     AC_PREPROC_IFELSE(
       [AC_LANG_PROGRAM([[
 #include <mpi.h>
 #if defined(CRAY_MPICH_VERSION)
 #  error "DETECTED_CRAY_MPICH"
-#elif defined(I_MPI_NUMVERSION)
+#elif defined(I_MPI_VERSION) || defined(I_MPI_NUMVERSION)
 #  error "DETECTED_INTEL_MPI"
+#elif defined(MVAPICH2_VERSION) || defined(MVAPICH_VERSION)
+#  error "DETECTED_MVAPICH"
 #elif defined(MPICH_NUMVERSION)
 #  error "DETECTED_MPICH"
 #elif defined(OMPI_MAJOR_VERSION)
@@ -55,6 +58,7 @@ _ACEOF
             : ${comex_cray_rev:=0}
 
             # Enforce Cray MPICH >= 9.1.0
+            comex_mpi3_features_ok=yes
             AS_IF([test "$comex_cray_maj" -lt 9], [
               comex_mpi3_features_ok=no
             ], [test "$comex_cray_maj" -eq 9 && test "$comex_cray_min" -lt 1], [
@@ -68,6 +72,9 @@ _ACEOF
         ], [grep "DETECTED_INTEL_MPI" conftest.err >/dev/null 2>&1], [
           comex_mpi_impl_desc="Intel MPI"
 
+        ], [grep "DETECTED_MVAPICH" conftest.err >/dev/null 2>&1], [
+          comex_mpi_impl_desc="MVAPICH"
+
         ], [grep "DETECTED_MPICH" conftest.err >/dev/null 2>&1], [
           AC_COMPUTE_INT([comex_mpich_numver], [MPICH_NUMVERSION], [[#include <mpi.h>]], [comex_mpich_numver=0])
           comex_mpich_maj=$(( comex_mpich_numver / 10000000 ))
@@ -76,6 +83,7 @@ _ACEOF
           comex_mpi_impl_desc="MPICH $comex_mpich_maj.$comex_mpich_min.$comex_mpich_rev"
 
           # Enforce MPICH > comex_mpich_min_ver
+          comex_mpi3_features_ok=yes
           AS_IF([test "$comex_mpich_numver" -le "$comex_mpich_min_ver"], [
             comex_mpi3_features_ok=no
           ])
@@ -87,6 +95,7 @@ _ACEOF
           comex_mpi_impl_desc="Open MPI $comex_ompi_maj.$comex_ompi_min.$comex_ompi_rel"
 
           # Enforce Open MPI >= 4.1.4
+          comex_mpi3_features_ok=yes
           AS_IF([test "$comex_ompi_maj" -lt 4], [
             comex_mpi3_features_ok=no
           ], [test "$comex_ompi_maj" -eq 4 && test "$comex_ompi_min" -lt 1], [
