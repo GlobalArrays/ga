@@ -316,8 +316,10 @@ int comex_group_create(
     printf("[%d] comex_group_create before crazy logic\n", RANK_OR_PID);
 #endif
     {
+#if MPI_VERSION < 3
         MPI_Comm comm, comm1, comm2;
         int lvl=1, local_ldr_pos;
+#endif
         status = MPI_Group_rank(*group_child, &grp_me);
         COMEX_ASSERT(MPI_SUCCESS == status);
         if (grp_me == MPI_UNDEFINED) {
@@ -327,6 +329,14 @@ int comex_group_create(
 #endif
             return COMEX_SUCCESS;
         }
+#if MPI_VERSION >= 3
+        /* Collective only over the members of the group. The pairwise
+         * MPI_Intercomm_create/MPI_Intercomm_merge construction below opens
+         * network (TCP) connections in MPICH ch4:ofi even within a node,
+         * which slows down every later MPI operation (progress polling). */
+        status = MPI_Comm_create_group(*comm_parent, *group_child, 0, comm_child);
+        COMEX_ASSERT(MPI_SUCCESS == status);
+#else
         /* SK: sanity check for the following bitwise operations */
         COMEX_ASSERT(grp_me>=0);
         /* FIXME: can be optimized away */
@@ -355,6 +365,7 @@ int comex_group_create(
             lvl<<=1;
         }
         *comm_child = comm;
+#endif
         /* cleanup temporary group (from MPI_Group_incl above) */
         status = MPI_Group_free(group_child);
         COMEX_ASSERT(MPI_SUCCESS == status);
