@@ -102,13 +102,6 @@ include $(top_srcdir)/src-portals4/Makefile.inc
 endif
 
 ##############################################################################
-# src-ofa
-#
-if COMEX_NETWORK_OFA
-include $(top_srcdir)/src-ofa/Makefile.inc
-endif
-
-##############################################################################
 # src-mpi
 #
 if COMEX_NETWORK_MPI_TS

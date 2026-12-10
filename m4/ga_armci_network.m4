@@ -212,24 +212,6 @@ AS_IF([test "x$happy" = xyes],
     [$2])
 ])dnl
 
-# _GA_ARMCI_NETWORK_OFA([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
-# ---------------------------------------------------------------
-AC_DEFUN([_GA_ARMCI_NETWORK_OFA], [
-AC_MSG_NOTICE([searching for OFA...])
-happy=yes
-AS_IF([test "x$happy" = xyes],
-    [AC_CHECK_HEADER([infiniband/verbs.h], [], [happy=no])])
-AS_IF([test "x$happy" = xyes],
-    [AC_SEARCH_LIBS([ibv_open_device], [ibverbs], [], [happy=no])
-     AS_CASE([$ac_cv_search_ibv_open_device],
-        ["none required"], [],
-        [no], [],
-        [ARMCI_NETWORK_LIBS="$ARMCI_NETWORK_LIBS $ac_cv_search_ibv_open_device"])])
-AS_IF([test "x$happy" = xyes],
-    [ga_armci_network=OFA; with_ofa=yes; $1],
-    [$2])
-])dnl
-
 # _GA_ARMCI_NETWORK_OPENIB([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
 # ------------------------------------------------------------------
 AC_DEFUN([_GA_ARMCI_NETWORK_OPENIB], [
@@ -291,7 +273,6 @@ _GA_ARMCI_NETWORK_WITH([mpi-pr],    [(Comex) MPI-1 two-sided with progress rank]
 _GA_ARMCI_NETWORK_WITH([mpi-spawn], [MPI-2 dynamic process mgmt])
 _GA_ARMCI_NETWORK_WITH([mpi-ts],    [(Comex) MPI-1 two-sided])
 _GA_ARMCI_NETWORK_WITH([mpi3],      [(Comex) MPI-3 one-sided])
-_GA_ARMCI_NETWORK_WITH([ofa],       [(Comex) Infiniband OpenIB])
 _GA_ARMCI_NETWORK_WITH([ofi],       [(Comex) OFI])
 _GA_ARMCI_NETWORK_WITH([openib],    [Infiniband OpenIB])
 _GA_ARMCI_NETWORK_WITH([portals4],  [(Comex) Portals4])
@@ -316,8 +297,6 @@ dnl     AS_IF([test "x$ga_armci_network" = x && test "x$with_mpi3" != xno],
 dnl         [_GA_ARMCI_NETWORK_MPI3()])
 dnl     AS_IF([test "x$ga_armci_network" = x && test "x$with_mpi_spawn" != xno],
 dnl         [_GA_ARMCI_NETWORK_MPI_SPAWN()])
-     AS_IF([test "x$ga_armci_network" = x && test "x$with_ofa" != xno],
-        [_GA_ARMCI_NETWORK_OFA()])
      AS_IF([test "x$ga_armci_network" = x && test "x$with_openib" != xno],
         [_GA_ARMCI_NETWORK_OPENIB()])
      AS_IF([test "x$ga_armci_network" = x && test "x$with_portals4" != xno],
@@ -357,9 +336,6 @@ dnl         [_GA_ARMCI_NETWORK_MPI_SPAWN()])
               AS_IF([test "x$ga_armci_network" = xMPI_SPAWN],
                  [_GA_ARMCI_NETWORK_MPI_SPAWN([],
                     [AC_MSG_ERROR([test for ARMCI_NETWORK=MPI_SPAWN failed])])])
-              AS_IF([test "x$ga_armci_network" = xOFA],
-                 [_GA_ARMCI_NETWORK_OFA([],
-                    [AC_MSG_ERROR([test for ARMCI_NETWORK=OFA failed])])])
               AS_IF([test "x$ga_armci_network" = xOPENIB],
                  [_GA_ARMCI_NETWORK_OPENIB([],
                     [AC_MSG_ERROR([test for ARMCI_NETWORK=OPENIB failed])])])
@@ -379,7 +355,6 @@ dnl         [_GA_ARMCI_NETWORK_MPI_SPAWN()])
          _GA_ARMCI_NETWORK_WARN([mpi-pr])
          _GA_ARMCI_NETWORK_WARN([mpi-spawn])
          _GA_ARMCI_NETWORK_WARN([mpi3])
-         _GA_ARMCI_NETWORK_WARN([ofa])
          _GA_ARMCI_NETWORK_WARN([openib])
          _GA_ARMCI_NETWORK_WARN([portals4])
          _GA_ARMCI_NETWORK_WARN([ofi])
@@ -398,7 +373,6 @@ _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-pt])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-pr])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-spawn])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi3])
-_GA_ARMCI_NETWORK_AM_CONDITIONAL([ofa])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([openib])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([portals4])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([ofi])
@@ -414,7 +388,6 @@ AS_CASE([$ga_armci_network],
 [MPI_PR],   [ARMCI_SRC_DIR=comex],
 [MPI_TS],   [ARMCI_SRC_DIR=comex],
 [MPI3],     [ARMCI_SRC_DIR=comex],
-[OFA],      [ARMCI_SRC_DIR=comex],
 [OFI],      [ARMCI_SRC_DIR=comex],
 [OPENIB],   [ARMCI_SRC_DIR=src],
 [PORTALS4], [ARMCI_SRC_DIR=comex],
@@ -467,7 +440,6 @@ AS_CASE([$ga_armci_network],
 [MPI_PR],       [delay_tcgmsg_mpi_startup=0],
 [MPI_SPAWN],    [delay_tcgmsg_mpi_startup=1],
 [MPI3],         [delay_tcgmsg_mpi_startup=1],
-[OFA],          [delay_tcgmsg_mpi_startup=0],
 [OFI],          [delay_tcgmsg_mpi_startup=0],
 [OPENIB],       [delay_tcgmsg_mpi_startup=1],
 [PORTALS4],     [delay_tcgmsg_mpi_startup=0],
