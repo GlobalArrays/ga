@@ -6,13 +6,14 @@
 # MPI-3 features GA relies on (currently: shared-memory windows, the default
 # for the progress-rank runtime, GA_PR_SHM=windows). It is 1 for:
 #   Open MPI    >= 4.1.4
-#   MPICH       >= 4.3.0
+#   MPICH       >= 4.3
 #   Cray MPICH  >= 9.1.0
-# and 0 for anything else, including MPICH derivatives such as Intel MPI and
-# MVAPICH. Detection always runs; it cannot be overridden at configure time.
+#   Intel MPI   >= 2021.18
+# and 0 for anything else. MVAPICH is treated as the MPICH version it reports. Detection always runs; it cannot be overridden at
+# configure time.
 #
-# Also sets GA_MPI_IMPL (openmpi, mpich, cray-mpich, other, unknown) and
-# GA_MPI_IMPL_VERSION.
+# Also sets GA_MPI_IMPL (openmpi, mpich, cray-mpich, intel-mpi, other, unknown)
+# and GA_MPI_IMPL_VERSION (0 if not known).
 #
 # The version is read by compiling (not running) a probe that embeds it as
 # a string, so this also works when cross-compiling.
@@ -20,8 +21,9 @@
 # -------------------------------------------------------------
 
 set(GA_MIN_MPI3_OMPI_VERSION      "4.1.4")
-set(GA_MIN_MPI3_MPICH_VERSION     "4.3.0")
+set(GA_MIN_MPI3_MPICH_VERSION     "4.3")
 set(GA_MIN_MPI3_CRAY_MPICH_VERSION "9.1.0")
+set(GA_MIN_MPI3_INTEL_MPI_VERSION "2021.18")
 
 function(ga_detect_mpi_version out_impl out_version)
   set(_dir ${CMAKE_BINARY_DIR}/CMakeFiles/ga_mpi_version)
@@ -31,12 +33,11 @@ function(ga_detect_mpi_version out_impl out_version)
 #include <mpi.h>
 #define GA_STR2(x) #x
 #define GA_STR(x) GA_STR2(x)
-/* order matters: Cray MPICH, Intel MPI and MVAPICH also define MPICH_* */
+/* order matters: Cray MPICH and Intel MPI also define MPICH_* */
 #if defined(CRAY_MPICH_VERSION)
 #  define GA_MPI_INFO "cray-mpich:" GA_STR(CRAY_MPICH_VERSION)
-#elif defined(I_MPI_VERSION) || defined(MVAPICH2_VERSION) || \
-      defined(MVAPICH_VERSION) || defined(MSMPI_VER)
-#  define GA_MPI_INFO "other:0"
+#elif defined(I_MPI_VERSION)
+#  define GA_MPI_INFO "intel-mpi:" I_MPI_VERSION
 #elif defined(OMPI_MAJOR_VERSION)
 #  define GA_MPI_INFO "openmpi:" GA_STR(OMPI_MAJOR_VERSION) "." \
           GA_STR(OMPI_MINOR_VERSION) "." GA_STR(OMPI_RELEASE_VERSION)
@@ -65,17 +66,11 @@ int main(int argc, char **argv) { (void)argv; return ga_mpi_info[argc]; }
   endif()
 
   if(_impl STREQUAL "mpich")
-    # MPICH_NUMVERSION = MAJOR*10000000 + MINOR*100000 + REVISION*1000
-    #                    + release type*100 + patch (type 3 = final release)
+    # MPICH_NUMVERSION = MAJOR*10000000 + MINOR*100000 + ...; only
+    # MAJOR.MINOR is checked
     math(EXPR _maj "${_ver} / 10000000")
     math(EXPR _min "(${_ver} / 100000) % 100")
-    math(EXPR _rev "(${_ver} / 1000) % 100")
-    math(EXPR _type "(${_ver} / 100) % 10")
-    set(_ver "${_maj}.${_min}.${_rev}")
-    if(NOT _type EQUAL 3)
-      # alpha/beta/rc: count as below the final release of the same version
-      set(_ver "${_ver}.pre")
-    endif()
+    set(_ver "${_maj}.${_min}")
   endif()
 
   set(${out_impl} ${_impl} PARENT_SCOPE)
@@ -90,18 +85,17 @@ elseif(GA_MPI_IMPL STREQUAL "mpich")
   set(_min ${GA_MIN_MPI3_MPICH_VERSION})
 elseif(GA_MPI_IMPL STREQUAL "cray-mpich")
   set(_min ${GA_MIN_MPI3_CRAY_MPICH_VERSION})
+elseif(GA_MPI_IMPL STREQUAL "intel-mpi")
+  set(_min ${GA_MIN_MPI3_INTEL_MPI_VERSION})
 endif()
 
 set(_enable OFF)
-if(_min)
-  string(REPLACE ".pre" "" _base ${GA_MPI_IMPL_VERSION})
-  if(_base VERSION_GREATER _min OR
-     (_base VERSION_EQUAL _min AND NOT GA_MPI_IMPL_VERSION MATCHES "\\.pre$"))
-    set(_enable ON)
-  endif()
-  set(_what "${GA_MPI_IMPL} ${GA_MPI_IMPL_VERSION}")
-else()
-  set(_what "${GA_MPI_IMPL}")
+if(_min AND GA_MPI_IMPL_VERSION VERSION_GREATER_EQUAL _min)
+  set(_enable ON)
+endif()
+set(_what "${GA_MPI_IMPL}")
+if(NOT GA_MPI_IMPL_VERSION STREQUAL "0")
+  string(APPEND _what " ${GA_MPI_IMPL_VERSION}")
 endif()
 set(ENABLE_MPI3_FEATURES ${_enable})
 if(ENABLE_MPI3_FEATURES)
