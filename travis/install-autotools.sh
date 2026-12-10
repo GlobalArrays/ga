@@ -16,7 +16,7 @@ fi
 
 download=""
 if wget --version > /dev/null ; then
-    download="wget -O"
+    download="wget  --connect-timeout=3 --read-timeout=5 -t 1 -O"
 else
     if curl --version > /dev/null ; then
         download="curl -o"

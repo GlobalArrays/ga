@@ -155,6 +155,9 @@ CPPFLAGS="$comex_save_CPPFLAGS"
 # SysV shared memory
 COMEX_ENABLE_SYSV
 
+# Verify MPICH/OPENMPI version when using ARMCI_NETWORK=MPI-PR and MPI3 Features
+COMEX_CHECK_MPI3_FEATURES
+
 # Checks for C libraries.
 COMEX_BLAS
 
