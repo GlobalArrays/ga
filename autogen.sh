@@ -30,14 +30,12 @@ if [ -f build-aux/ltmain.sh ]; then
     sed 's|/usr/bin/file|file|g' build-aux/ltmain.sh > build-aux/ltmain.sh.tmp && mv build-aux/ltmain.sh.tmp build-aux/ltmain.sh
 fi
 sed  's|/usr/bin/file|file|g' configure > configure.tmp && mv configure.tmp configure
-sed  's|/usr/bin/file|file|g' armci/configure > armci/configure.tmp && mv armci/configure.tmp armci/configure
 sed  's|/usr/bin/file|file|g' comex/configure > comex/configure.tmp && mv comex/configure.tmp comex/configure
 sed  's|/bin/file|file|g' configure > configure.tmp && mv configure.tmp configure
-sed  's|/bin/file|file|g' armci/configure > armci/configure.tmp && mv armci/configure.tmp armci/configure
 sed  's|/bin/file|file|g' comex/configure > comex/configure.tmp && mv comex/configure.tmp comex/configure
 
 # patch to configure script for PGF90 and -lnuma
-for conffile in configure comex/configure armci/configure
+for conffile in configure comex/configure
 do
     # check whether patch is needed
     if grep lnuma $conffile > /dev/null
@@ -57,7 +55,7 @@ ac_f77_v_output=`echo $ac_f77_v_output | sed "s/ -lnuma//g"`\
 done
 
 # overwrite config.guess and config.sub with latest
-for dir in build-aux comex/build-aux armci/build-aux
+for dir in build-aux comex/build-aux
 do
     cp $AUTOTOOLS_DIR/bin/config.guess $dir
     cp $AUTOTOOLS_DIR/bin/config.sub $dir
@@ -67,7 +65,7 @@ do
 done
 
 # patch ltmain.sh for special intel -mkl flag
-for dir in build-aux comex/build-aux armci/build-aux
+for dir in build-aux comex/build-aux
 do
     rm -f $dir/ltmain.sh.tmp
     sed 's/\([m6][t4]|\)/mkl*|-\1/' $dir/ltmain.sh > $dir/ltmain.sh.tmp

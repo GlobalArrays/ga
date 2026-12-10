@@ -113,7 +113,8 @@ AC_SUBST([EXEEXT], [.x$EXEEXT])
 
 GA_TARGET64
 
-# Establish the underlying network infrastructure (SOCKETS, OPENIB, etc)
+# Establish the underlying network infrastructure (MPI, OFI, etc)
+GA_REMOVED_OPTIONS
 GA_ARMCI_NETWORK
 
 # Checks for C header files.
@@ -594,7 +595,6 @@ AC_CONFIG_FILES([Makefile
                  ma/matypes.h])
 
 AC_CONFIG_FILES([tools/ga-config], [chmod +x tools/ga-config])
-AC_CONFIG_SUBDIRS([armci])
 AC_CONFIG_SUBDIRS([comex])
 AC_OUTPUT
 

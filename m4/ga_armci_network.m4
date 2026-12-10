@@ -140,8 +140,8 @@ AM_CONDITIONAL([HAVE_ARMCI_MSG_INIT],
 AM_CONDITIONAL([HAVE_ARMCI_MSG_FINALIZE],
    [test "x$ac_cv_search_armci_msg_finalize" = x1])
 AS_IF([test "x$happy" = xyes],
-    [ga_armci_network=ARMCI; with_armci=yes; armci_network_external=1; $1],
-    [armci_network_external=0; $2])
+    [ga_armci_network=ARMCI; with_armci=yes; $1],
+    [$2])
 ])dnl
 
 # _GA_ARMCI_NETWORK_MPI_TS([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
@@ -194,42 +194,6 @@ AS_IF([test "x$happy" = xyes],
     [$2])
 ])dnl
 
-# _GA_ARMCI_NETWORK_MPI_SPAWN([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
-# ---------------------------------------------------------------------
-AC_DEFUN([_GA_ARMCI_NETWORK_MPI_SPAWN], [
-AC_MSG_NOTICE([searching for MPI_SPAWN...])
-happy=yes
-CPPFLAGS="$CPPFLAGS $GA_MP_CPPFLAGS"
-LDFLAGS="$LDFLAGS $GA_MP_LDFLAGS"
-LIBS="$LIBS $GA_MP_LIBS"
-AS_IF([test "x$happy" = xyes],
-    [AC_CHECK_HEADER([mpi.h], [], [happy=no])])
-AS_IF([test "x$happy" = xyes],
-    [AC_SEARCH_LIBS([MPI_Comm_spawn_multiple], [mpi mpich.cnk mpich.rts],
-        [], [happy=no])])
-AS_IF([test "x$happy" = xyes],
-    [ga_armci_network=MPI_SPAWN; with_mpi_spawn=yes; $1],
-    [$2])
-])dnl
-
-# _GA_ARMCI_NETWORK_OPENIB([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
-# ------------------------------------------------------------------
-AC_DEFUN([_GA_ARMCI_NETWORK_OPENIB], [
-AC_MSG_NOTICE([searching for OPENIB...])
-happy=yes
-AS_IF([test "x$happy" = xyes],
-    [AC_CHECK_HEADER([infiniband/verbs.h], [], [happy=no])])
-AS_IF([test "x$happy" = xyes],
-    [AC_SEARCH_LIBS([ibv_open_device], [ibverbs], [], [happy=no])
-     AS_CASE([$ac_cv_search_ibv_open_device],
-        ["none required"], [],
-        [no], [],
-        [ARMCI_NETWORK_LIBS="$ARMCI_NETWORK_LIBS $ac_cv_search_ibv_open_device"])])
-AS_IF([test "x$happy" = xyes],
-    [ga_armci_network=OPENIB; with_openib=yes; $1],
-    [$2])
-])dnl
-
 # _GA_ARMCI_NETWORK_OFI([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
 # -------------------------------------------------------------------
 AC_DEFUN([_GA_ARMCI_NETWORK_OFI], [
@@ -252,20 +216,16 @@ ARMCI_NETWORK_LDFLAGS=
 ARMCI_NETWORK_CPPFLAGS=
 AC_ARG_ENABLE([autodetect],
     [AS_HELP_STRING([--enable-autodetect],
-        [attempt to locate ARMCI_NETWORK besides SOCKETS])])
+        [attempt to locate ARMCI_NETWORK besides MPI_TS])])
 # First, all of the "--with" stuff is taken care of.
-armci_network_external=0
 armci_network_count=0
 _GA_ARMCI_NETWORK_WITH([armci],     [external; path to external ARMCI library])
 _GA_ARMCI_NETWORK_WITH([mpi-mt],    [(Comex) MPI-2 multi-threading])
 _GA_ARMCI_NETWORK_WITH([mpi-pt],    [(Comex) MPI-2 multi-threading with progress thread])
 _GA_ARMCI_NETWORK_WITH([mpi-pr],    [(Comex) MPI-1 two-sided with progress rank])
-_GA_ARMCI_NETWORK_WITH([mpi-spawn], [MPI-2 dynamic process mgmt])
 _GA_ARMCI_NETWORK_WITH([mpi-ts],    [(Comex) MPI-1 two-sided])
 _GA_ARMCI_NETWORK_WITH([mpi3],      [(Comex) MPI-3 one-sided])
 _GA_ARMCI_NETWORK_WITH([ofi],       [(Comex) OFI])
-_GA_ARMCI_NETWORK_WITH([openib],    [Infiniband OpenIB])
-_GA_ARMCI_NETWORK_WITH([sockets],   [Ethernet TCP/IP])
 # Temporarily add ARMCI_NETWORK_CPPFLAGS to CPPFLAGS.
 ga_save_CPPFLAGS="$CPPFLAGS"; CPPFLAGS="$CPPFLAGS $ARMCI_NETWORK_CPPFLAGS"
 # Temporarily add ARMCI_NETWORK_LDFLAGS to LDFLAGS.
@@ -284,10 +244,6 @@ dnl     AS_IF([test "x$ga_armci_network" = x && test "x$with_mpi_pr" != xno],
 dnl         [_GA_ARMCI_NETWORK_MPI_PR()])
 dnl     AS_IF([test "x$ga_armci_network" = x && test "x$with_mpi3" != xno],
 dnl         [_GA_ARMCI_NETWORK_MPI3()])
-dnl     AS_IF([test "x$ga_armci_network" = x && test "x$with_mpi_spawn" != xno],
-dnl         [_GA_ARMCI_NETWORK_MPI_SPAWN()])
-     AS_IF([test "x$ga_armci_network" = x && test "x$with_openib" != xno],
-        [_GA_ARMCI_NETWORK_OPENIB()])
      AS_IF([test "x$ga_armci_network" = x && test "x$with_armci" != xno],
         [_GA_ARMCI_NETWORK_ARMCI()])
      AS_IF([test "x$ga_armci_network" = x && test "x$with_ofi" != xno],
@@ -320,12 +276,6 @@ dnl         [_GA_ARMCI_NETWORK_MPI_SPAWN()])
               AS_IF([test "x$ga_armci_network" = xMPI3],
                  [_GA_ARMCI_NETWORK_MPI3([],
                     [AC_MSG_ERROR([test for ARMCI_NETWORK=MPI3 failed])])])
-              AS_IF([test "x$ga_armci_network" = xMPI_SPAWN],
-                 [_GA_ARMCI_NETWORK_MPI_SPAWN([],
-                    [AC_MSG_ERROR([test for ARMCI_NETWORK=MPI_SPAWN failed])])])
-              AS_IF([test "x$ga_armci_network" = xOPENIB],
-                 [_GA_ARMCI_NETWORK_OPENIB([],
-                    [AC_MSG_ERROR([test for ARMCI_NETWORK=OPENIB failed])])])
               AS_IF([test "x$ga_armci_network" = xOFI],
                  [_GA_ARMCI_NETWORK_OFI([],
                     [AC_MSG_ERROR([test for ARMCI_NETWORK=OFI failed])])])
@@ -337,11 +287,8 @@ dnl         [_GA_ARMCI_NETWORK_MPI_SPAWN()])
          _GA_ARMCI_NETWORK_WARN([mpi-mt])
          _GA_ARMCI_NETWORK_WARN([mpi-pt])
          _GA_ARMCI_NETWORK_WARN([mpi-pr])
-         _GA_ARMCI_NETWORK_WARN([mpi-spawn])
          _GA_ARMCI_NETWORK_WARN([mpi3])
-         _GA_ARMCI_NETWORK_WARN([openib])
          _GA_ARMCI_NETWORK_WARN([ofi])
-         _GA_ARMCI_NETWORK_WARN([sockets])
          AC_MSG_ERROR([please select only one armci network])])])
 # Remove ARMCI_NETWORK_CPPFLAGS from CPPFLAGS.
 CPPFLAGS="$ga_save_CPPFLAGS"
@@ -354,11 +301,8 @@ _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-ts])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-mt])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-pt])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-pr])
-_GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-spawn])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi3])
-_GA_ARMCI_NETWORK_AM_CONDITIONAL([openib])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([ofi])
-_GA_ARMCI_NETWORK_AM_CONDITIONAL([sockets])
 AC_SUBST([ARMCI_NETWORK_LDFLAGS])
 AC_SUBST([ARMCI_NETWORK_LIBS])
 AC_SUBST([ARMCI_NETWORK_CPPFLAGS])
@@ -371,14 +315,9 @@ AS_CASE([$ga_armci_network],
 [MPI_TS],   [ARMCI_SRC_DIR=comex],
 [MPI3],     [ARMCI_SRC_DIR=comex],
 [OFI],      [ARMCI_SRC_DIR=comex],
-[OPENIB],   [ARMCI_SRC_DIR=src],
             [ARMCI_SRC_DIR=src])
 AC_SUBST([ARMCI_SRC_DIR])
 AM_CONDITIONAL([ARMCI_SRC_DIR_COMEX],   [test "x$ARMCI_SRC_DIR" = "xcomex"])
-AM_CONDITIONAL([ARMCI_SRC_DIR_SRC],     [test "x$ARMCI_SRC_DIR" = "xsrc"])
-AS_IF([test "x$ARMCI_SRC_DIR" = "xcomex"], [armci_network_external=1])
-AM_CONDITIONAL([ARMCI_NETWORK_EXTERNAL], [test "x$armci_network_external" = x1])
-AM_CONDITIONAL([ARMCI_NETWORK_COMEX], [test "x$ARMCI_SRC_DIR" = "xcomex"])
 
 ga_cv_sysv_hack=no
 # Only perform this hack for ARMCI build.
@@ -419,11 +358,8 @@ AS_CASE([$ga_armci_network],
 [MPI_MT],       [delay_tcgmsg_mpi_startup=0],
 [MPI_PT],       [delay_tcgmsg_mpi_startup=0],
 [MPI_PR],       [delay_tcgmsg_mpi_startup=0],
-[MPI_SPAWN],    [delay_tcgmsg_mpi_startup=1],
 [MPI3],         [delay_tcgmsg_mpi_startup=1],
-[OFI],          [delay_tcgmsg_mpi_startup=0],
-[OPENIB],       [delay_tcgmsg_mpi_startup=1],
-[SOCKETS],      [delay_tcgmsg_mpi_startup=1])
+[OFI],          [delay_tcgmsg_mpi_startup=0])
 AC_DEFINE_UNQUOTED([NEED_DELAY_TCGMSG_MPI_STARTUP],
     [$delay_tcgmsg_mpi_startup],
     [whether to wait until the last moment to call ARMCI_Init() in TCGMSG-MPI])

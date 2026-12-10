@@ -18,20 +18,19 @@ dist:
 	cp -f ../global/testing/ga_shift.F ./ga-benchmarks/ga_shift.F
 	cp -f ../global/testing/perf.F     ./ga-benchmarks/ga_ptp.F
 	cp -f ../global/testing/perf2.c    ./ga-benchmarks/ga_perf.c
-	cp -f ../armci/testing/perf.c      ./ga-benchmarks/armci_perf.c
 	cp -f ./Makefile                   ./ga-benchmarks/Makefile
 	cp -f ./config.h                   ./ga-benchmarks/config.h
 	cp -f ./config.fh                  ./ga-benchmarks/config.fh
 	cp -f ./util.c                     ./ga-benchmarks/util.c
 	cp -f ./testutil.fh                ./ga-benchmarks/testutil.fh
 	cp -f ./README                     ./ga-benchmarks/README
-	sed -i '13,31d'                    ./ga-benchmarks/Makefile
+	sed -i '13,30d'                    ./ga-benchmarks/Makefile
 	rm -f ga-benchmarks.tgz
 	tar -czf ga-benchmarks.tgz ./ga-benchmarks
 
 .SUFFIXES:
 
-benchmarks: ga_shift.x ga_ptp.x ga_perf.x armci_perf.x
+benchmarks: ga_shift.x ga_ptp.x ga_perf.x
 
 ga_shift.x: ga_shift.o util.o
 	$(F77) -o $@ $^ $(LDFLAGS) $(LIBS)
@@ -46,11 +45,6 @@ ga_ptp.o: ga_ptp.F mp3.fh config.fh
 ga_perf.x: ga_perf.o util.o
 	$(CC) -o $@ $^ $(LDFLAGS) $(LIBS) $(FLIBS)
 ga_perf.o: ga_perf.c mp3.h config.h
-	$(CC) -o $@ -c $< -DHAVE_CONFIG_H -I. $(CPPFLAGS) $(CFLAGS)
-
-armci_perf.x: armci_perf.o util.o
-	$(CC) -o $@ $^ $(LDFLAGS) $(LIBS) $(FLIBS)
-armci_perf.o: armci_perf.c mp3.h config.h
 	$(CC) -o $@ -c $< -DHAVE_CONFIG_H -I. $(CPPFLAGS) $(CFLAGS)
 
 util.o: util.c

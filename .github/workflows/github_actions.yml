@@ -55,14 +55,6 @@ jobs:
             use_cmake: "Y"
           - os: ubuntu-latest
             experimental: true
-            mpi_impl: intel
-            armci_network: sockets
-            config_opts: --enable-i4 --disable-openmp
-            f77: ifx
-            cc: icx
-            oneapi: /opt/intel/oneapi
-          - os: ubuntu-latest
-            experimental: true
             mpi_impl: openmpi
             armci_network: mpi-ts
             config_opts: --enable-i4 --without-blas --enable-cxx --disable-f77

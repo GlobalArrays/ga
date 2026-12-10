@@ -27,7 +27,6 @@ Makefile.in
 aclocal.m4
 autom4te.cache
 configure
-armci/config.h.in
 comex/config.h.in
 config.h.in
 log.00*
