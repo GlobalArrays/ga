@@ -230,16 +230,6 @@ AS_IF([test "x$happy" = xyes],
     [$2])
 ])dnl
 
-# _GA_ARMCI_NETWORK_PORTALS4([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
-# -------------------------------------------------------------------
-AC_DEFUN([_GA_ARMCI_NETWORK_PORTALS4], [
-AC_MSG_NOTICE([searching for PORTALS4...])
-happy=yes
-AS_IF([test "x$happy" = xyes],
-    [ga_armci_network=PORTALS4; with_portals4=yes; $1],
-    [$2])
-])dnl
-
 # _GA_ARMCI_NETWORK_OFI([ACTION-IF-FOUND], [ACTION-IF-NOT-FOUND])
 # -------------------------------------------------------------------
 AC_DEFUN([_GA_ARMCI_NETWORK_OFI], [
@@ -275,7 +265,6 @@ _GA_ARMCI_NETWORK_WITH([mpi-ts],    [(Comex) MPI-1 two-sided])
 _GA_ARMCI_NETWORK_WITH([mpi3],      [(Comex) MPI-3 one-sided])
 _GA_ARMCI_NETWORK_WITH([ofi],       [(Comex) OFI])
 _GA_ARMCI_NETWORK_WITH([openib],    [Infiniband OpenIB])
-_GA_ARMCI_NETWORK_WITH([portals4],  [(Comex) Portals4])
 _GA_ARMCI_NETWORK_WITH([sockets],   [Ethernet TCP/IP])
 # Temporarily add ARMCI_NETWORK_CPPFLAGS to CPPFLAGS.
 ga_save_CPPFLAGS="$CPPFLAGS"; CPPFLAGS="$CPPFLAGS $ARMCI_NETWORK_CPPFLAGS"
@@ -299,8 +288,6 @@ dnl     AS_IF([test "x$ga_armci_network" = x && test "x$with_mpi_spawn" != xno],
 dnl         [_GA_ARMCI_NETWORK_MPI_SPAWN()])
      AS_IF([test "x$ga_armci_network" = x && test "x$with_openib" != xno],
         [_GA_ARMCI_NETWORK_OPENIB()])
-     AS_IF([test "x$ga_armci_network" = x && test "x$with_portals4" != xno],
-        [_GA_ARMCI_NETWORK_PORTALS4()])
      AS_IF([test "x$ga_armci_network" = x && test "x$with_armci" != xno],
         [_GA_ARMCI_NETWORK_ARMCI()])
      AS_IF([test "x$ga_armci_network" = x && test "x$with_ofi" != xno],
@@ -339,9 +326,6 @@ dnl         [_GA_ARMCI_NETWORK_MPI_SPAWN()])
               AS_IF([test "x$ga_armci_network" = xOPENIB],
                  [_GA_ARMCI_NETWORK_OPENIB([],
                     [AC_MSG_ERROR([test for ARMCI_NETWORK=OPENIB failed])])])
-              AS_IF([test "x$ga_armci_network" = xPORTALS4],
-                 [_GA_ARMCI_NETWORK_PORTALS4([],
-                    [AC_MSG_ERROR([test for ARMCI_NETWORK=PORTALS4 failed])])])
               AS_IF([test "x$ga_armci_network" = xOFI],
                  [_GA_ARMCI_NETWORK_OFI([],
                     [AC_MSG_ERROR([test for ARMCI_NETWORK=OFI failed])])])
@@ -356,7 +340,6 @@ dnl         [_GA_ARMCI_NETWORK_MPI_SPAWN()])
          _GA_ARMCI_NETWORK_WARN([mpi-spawn])
          _GA_ARMCI_NETWORK_WARN([mpi3])
          _GA_ARMCI_NETWORK_WARN([openib])
-         _GA_ARMCI_NETWORK_WARN([portals4])
          _GA_ARMCI_NETWORK_WARN([ofi])
          _GA_ARMCI_NETWORK_WARN([sockets])
          AC_MSG_ERROR([please select only one armci network])])])
@@ -374,7 +357,6 @@ _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-pr])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi-spawn])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([mpi3])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([openib])
-_GA_ARMCI_NETWORK_AM_CONDITIONAL([portals4])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([ofi])
 _GA_ARMCI_NETWORK_AM_CONDITIONAL([sockets])
 AC_SUBST([ARMCI_NETWORK_LDFLAGS])
@@ -390,7 +372,6 @@ AS_CASE([$ga_armci_network],
 [MPI3],     [ARMCI_SRC_DIR=comex],
 [OFI],      [ARMCI_SRC_DIR=comex],
 [OPENIB],   [ARMCI_SRC_DIR=src],
-[PORTALS4], [ARMCI_SRC_DIR=comex],
             [ARMCI_SRC_DIR=src])
 AC_SUBST([ARMCI_SRC_DIR])
 AM_CONDITIONAL([ARMCI_SRC_DIR_COMEX],   [test "x$ARMCI_SRC_DIR" = "xcomex"])
@@ -442,7 +423,6 @@ AS_CASE([$ga_armci_network],
 [MPI3],         [delay_tcgmsg_mpi_startup=1],
 [OFI],          [delay_tcgmsg_mpi_startup=0],
 [OPENIB],       [delay_tcgmsg_mpi_startup=1],
-[PORTALS4],     [delay_tcgmsg_mpi_startup=0],
 [SOCKETS],      [delay_tcgmsg_mpi_startup=1])
 AC_DEFINE_UNQUOTED([NEED_DELAY_TCGMSG_MPI_STARTUP],
     [$delay_tcgmsg_mpi_startup],

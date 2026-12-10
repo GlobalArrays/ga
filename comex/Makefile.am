@@ -95,13 +95,6 @@ bin_SCRIPTS += tools/comex-config
 CLEANFILES += $(bin_SCRIPTS)
 
 ##############################################################################
-# src-portals4
-#
-if COMEX_NETWORK_PORTALS4
-include $(top_srcdir)/src-portals4/Makefile.inc
-endif
-
-##############################################################################
 # src-mpi
 #
 if COMEX_NETWORK_MPI_TS
