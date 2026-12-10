@@ -108,7 +108,9 @@ _ACEOF
       AC_DEFINE([ENABLE_MPI3_FEATURES], [1], [Define to 1 if MPI-3 features are enabled.])
       $1
     ], [
-      m4_default([$2], [AC_MSG_WARN([Detected $comex_mpi_impl_desc; ARMCI_NETWORK=MPI-PR recommends MPICH > $comex_mpich_min_human, Cray MPICH >= 9.1.0, or Open MPI >= 4.1.4; disabling ENABLE_MPI3_FEATURES.])])
+      ENABLE_MPI3_FEATURES=0
+      AC_DEFINE([ENABLE_MPI3_FEATURES], [0], [Define to 1 if MPI-3 features are enabled.])
+      m4_default([$2], [AC_MSG_WARN([Detected $comex_mpi_impl_desc; ARMCI_NETWORK=MPI-PR recommends MPICH > $comex_mpich_min_human, Cray MPICH >= 9.1.0, or Open MPI >= 4.1.4; setting ENABLE_MPI3_FEATURES=0.])])
     ])
   ], [
     $1
