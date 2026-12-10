@@ -801,6 +801,53 @@ public:
     postSync();
   }
 
+  /**
+   * Add patches of two global arrays to get a new patch in a third array.
+   * The calling array must be the same type as the other two arrays and
+   * the dimensions of the patches must be compatible. The calling array
+   * can also be the same as one of the two arrays in the argument list.
+   * The parameters alpha and beta can be used to scale the patches before
+   * performing the sum.
+   *   C = alpha*A + beta*B
+   * If alpha or beta are NULL, assume that the are set to 1
+   * @param alpha parameter to scale array A
+   * @param g_a first array (A) in sum
+   * @param alo, ahi bounding indices of patch in array A
+   * @param beta parameter to scale array B
+   * @param g_b second array (B) in sum
+   * @param blo, bhi bounding indices of patch in array B
+   * @param clo, chi bounding indices of patch in array C
+   */
+  void addPatch(void* alpha, GlobalArray *g_a, int64_t *alo, int64_t *ahi,
+      void* beta,  GlobalArray *g_b, int64_t *blo, int64_t *bhi,
+      int64_t *clo, int64_t *chi)
+  {
+    priorSync();
+    p_Impl->addPatch(alpha, g_a->p_Impl, alo, ahi, beta, g_b->p_Impl,
+        blo, bhi, clo, chi);
+    postSync();
+  }
+  void addPatch(void* alpha, GlobalArray *g_a, int *alo, int *ahi,
+      void* beta,  GlobalArray *g_b, int *blo, int *bhi, int *clo, int *chi)
+  {
+    priorSync();
+    int64_t aalo[MAXDIM], aahi[MAXDIM];
+    int64_t bblo[MAXDIM], bbhi[MAXDIM];
+    int64_t cclo[MAXDIM], cchi[MAXDIM];
+    int i;
+    for (i=0; i<p_ndim; i++) {
+      aalo[i] = static_cast<int64_t>(alo[i]);
+      aahi[i] = static_cast<int64_t>(ahi[i]);
+      bblo[i] = static_cast<int64_t>(blo[i]);
+      bbhi[i] = static_cast<int64_t>(bhi[i]);
+      cclo[i] = static_cast<int64_t>(clo[i]);
+      cchi[i] = static_cast<int64_t>(chi[i]);
+    }
+    p_Impl->addPatch(alpha, g_a->p_Impl, aalo, aahi, beta, g_b->p_Impl,
+        bblo, bbhi, cclo, cchi);
+    postSync();
+  }
+
 private:
   xga_types p_datatype = XGA_UNKNOWN;
 

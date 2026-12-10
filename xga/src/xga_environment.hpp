@@ -1,6 +1,7 @@
 #ifndef _XGA_ENVIRONMENT_H
 #define _XGA_ENVIRONMENT_H
 
+#include <source_location>
 #include "cmx_environment.hpp"
 #include "xga_group.hpp"
 
@@ -150,8 +151,10 @@ Group* getWorldGroup();
  * Abort CMX, printing the msg, and exiting with code.
  * @param[in] msg the message to print
  * @param[in] code the code to exit with
+ * @param[in] location location that error is being called
  */
-void error(const char *msg, int code);
+void error(const char *msg, int code, const std::source_location
+    location = std::source_location::current());
 
 friend class p_GA;
 

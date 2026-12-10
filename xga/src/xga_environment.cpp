@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <mpi.h>
 
+#include <iostream>
 #include "xga_environment.hpp"
 
 
@@ -138,9 +139,19 @@ Group* Environment::getWorldGroup()
  * Abort CMX, printing the msg, and exiting with code.
  * @param[in] msg the message to print
  * @param[in] code the code to exit with
+ * @param[in] location location that error is being called
  */
-void Environment::error(const char *msg, int code)
+void Environment::error(const char *msg, int code,
+    const std::source_location location)
 {
+  std::string name = location.file_name();
+  int idx = name.find_last_of("/");
+  if (idx != std::string::npos) {
+    name = name.substr(idx+1,name.length()-idx);
+  }
+  std::cout << "Error: " << msg << " code: "<< code << " ("
+    << name << ":" << location.line() <<")"<<std::endl;
+  MPI_Abort(p_world_group->MPIComm(), code);
 }
 
 /**

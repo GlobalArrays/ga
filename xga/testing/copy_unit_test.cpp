@@ -72,6 +72,9 @@ void copy_test()
     printf("\n Full block copy test FAILS\n");
   }
   gb.clear();
+  if (rank == 0) {
+    printf("\n Testing copy on whole blocks with mismatched distributions\n");
+  }
   /* create an array with a different disrtribution than ga */
   std::vector<int> part(ndim);
   factor(ndim,size,&part[0]);
@@ -120,6 +123,9 @@ void copy_test()
   } else if (chk == 0 && rank == 0) {
     printf("\n Full block copy with mismatched distribution test FAILS\n");
   }
+  if (rank == 0) {
+    printf("\n Testing patch copy between different arrays\n");
+  }
   /* test copy patch function */
   gb.zero();
   idx_type plo[2], phi[2];
@@ -159,392 +165,67 @@ void copy_test()
   }
   MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
   if (chk==1 && rank == 0) {
-    printf("\n Patch copy test PASSES\n");
+    printf("\n Patch copy test between different arrays PASSES\n");
   } else if (chk == 0 && rank == 0) {
-    printf("\n Patch copy test FAILS\n");
+    printf("\n Patch copy test between different arrays FAILS\n");
+  }
+  gb.clear();
+
+  if (rank == 0) {
+    printf("\n Testing patch copy on same array\n");
+  }
+  /* test copy patch function */
+  idx_type plo1[2], phi1[2], plo2[2],phi2[2];
+  plo1[0] = 0;
+  plo1[1] = 0;
+  phi1[0] = plo1[0] + dims[0]/2-1;
+  phi1[1] = plo1[1] + dims[1]/2-1;
+  plo2[0] = dims[0]/2;
+  plo2[1] = dims[1]/2;
+  phi2[0] = plo2[0] + dims[0]/2-1;
+  phi2[1] = plo2[1] + dims[1]/2-1;
+  ga.copyPatch(plo1, phi1, &ga, plo2, phi2);
+  /* check values in patch */
+  ga.distribution(rank,lo,hi);
+  ovrlp = true;
+  for (i=0; i<ndim; i++) {
+    if (hi[i] < plo1[i] || lo[i] > phi1[i]) ovrlp = false;
+    if (hi[i] < plo2[i] || lo[i] > phi2[i]) ovrlp = false;
+  }
+  ok = 1;
+  if (ovrlp) {
+    for (i=0; i<ndim; i++) {
+      if (plo2[i] > lo[i]) lo[i] = plo2[i];
+      if (phi2[i] < hi[i]) hi[i] = phi2[i];
+    }
+    idim = hi[0]-lo[0]+1;
+    jdim = hi[1]-lo[1]+1;
+  printf("p[%d] Got to 4\n",rank);
+    ga.accessPtr(lo, hi, &vptr, &ld);
+    dptr = static_cast<data_type*>(vptr);
+  printf("p[%d] Got to 5\n",rank);
+    for (i=0; i<idim; i++) {
+      for (j=0; j<jdim; j++) {
+        if (ok && dptr[j+ld*i] != static_cast<data_type>((j+lo[1]
+                + (i+lo[0])*dims[1]))) {
+          printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
+              wrank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+ld*i])),
+              static_cast<data_type>(j+lo[1] + (i+lo[0])*dims[1]));
+          ok = 0;
+        }
+      }
+    }
+  printf("p[%d] Got to 6\n",rank);
+    ga.releasePtr(lo, hi);
+  }
+  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
+  if (chk==1 && rank == 0) {
+    printf("\n Patch copy test on same array PASSES\n");
+  } else if (chk == 0 && rank == 0) {
+    printf("\n Patch copy test on same array FAILS\n");
   }
 
   ga.clear();
-  gb.clear();
-
-
-#if 0
-  if (rank == 0) {
-    printf("\n Testing get on partial blocks\n");
-    printf("\n Zero values in local array\n");
-  }
-  for (i=0; i<idim; i++) {
-    for (j=0; j<jdim; j++) {
-      buf[j+jdim*i] = 0.0;
-    }
-  }
-  ga.sync();
-  idx_type plo[2], phi[2];
-  nghbr = (rank+1)%size;
-  ga.distribution(nghbr,lo,hi);
-  nelems = (hi[0]-lo[0]+1)*(hi[1]-lo[1]+1);
-  /* initialize local buffer */
-  idim = hi[0]-lo[0]+1;
-  jdim = hi[1]-lo[1]+1;
-  int n;
-
-  /* divide each processor block into 4 sub-blocks */
-  for (n=0; n<4; n++) {
-    if (n==0) {
-      plo[0] = lo[0];
-      phi[0] = lo[0]+(hi[0]-lo[0])/2;
-      plo[1] = lo[1];
-      phi[1] = lo[1]+(hi[1]-lo[1])/2;
-    } else if (n==1) {
-      plo[0] = lo[0]+(hi[0]-lo[0])/2 + 1;
-      phi[0] = hi[0];
-      plo[1] = lo[1];
-      phi[1] = lo[1]+(hi[1]-lo[1])/2;
-    } else if (n==2) {
-      plo[0] = lo[0];
-      phi[0] = lo[0]+(hi[0]-lo[0])/2;
-      plo[1] = lo[1]+(hi[1]-lo[1])/2 + 1;
-      phi[1] = hi[1];
-    } else if (n==3) {
-      plo[0] = lo[0]+(hi[0]-lo[0])/2 + 1;
-      phi[0] = hi[0];
-      plo[1] = lo[1]+(hi[1]-lo[1])/2 + 1;
-      phi[1] = hi[1];
-    }
-    idx_type ii, jj;
-    data_type *tbuf = buf + plo[1]-lo[1]+(plo[0]-lo[0])*jdim;
-    ga.get(plo,phi,tbuf,&jdim);
-  }
-  ga.sync();
-  ga.distribution(rank,lo,hi);
-  ga.accessPtr(lo, hi, &vptr, &ld);
-  dptr = static_cast<data_type*>(vptr);
-  ok = 1;
-  idim = hi[0]-lo[0]+1;
-  jdim = hi[1]-lo[1]+1;
-  for (i=0; i<idim; i++) {
-    for (j=0; j<jdim; j++) {
-      if (dptr[j+jdim*i] != static_cast<data_type>(j+lo[1] + (i+lo[0])*dims[1])) {
-        printf("p[%d] Check fails for i: %d j: %d actual: %f expected: %f\n",
-            wrank,i+lo[0],j+lo[1], dptr[j+jdim*i],
-            static_cast<data_type>(j+lo[1] + (i+lo[0])*dims[1]));
-        ok = 0;
-      }
-    }
-  }
-  ga.releasePtr(lo, hi);
-
-  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
-  if (chk==1 && rank == 0) {
-    printf("\n Partial block get test PASSES\n");
-  } else if (chk == 0) {
-    printf("\n Partial block get test FAILS\n");
-  }
-  if (rank == 0) {
-    printf("\n Testing single large get for whole array\n");
-    printf("\n Zero values in array\n");
-  }
-  ga.sync();
-  nghbr = (rank+1)%size;
-  idim = dims[0];
-  jdim = dims[1];
-  nelems = idim*jdim;
-  /* initialize local buffer to zero*/
-  delete [] buf;
-  buf = new data_type[nelems];
-
-  for (i=0; i<idim; i++) {
-    for (j=0; j<jdim; j++) {
-      buf[j+jdim*i] = 0.0;
-    }
-  }
-  /* copy full array to buffer */
-  plo[0] = 0;
-  phi[0] = idim-1;
-  plo[1] = 0;
-  phi[1] = jdim-1;
-  ga.get(plo,phi,buf,&jdim);
-  ga.sync();
-  ok = 1;
-  for (i=0; i<idim; i++) {
-    for (j=0; j<jdim; j++) {
-      if (buf[j+jdim*i] != static_cast<data_type>((j+plo[1]) + (i+plo[0])*dims[1])) {
-        printf("p[%d] Check fails for i: %d j: %d actual: %f expected: %f\n",
-            wrank,i,j, buf[j+jdim*i],
-            static_cast<data_type>((j+plo[1]) + (i+plo[0])*dims[1]));
-        ok = 0;
-      }
-    }
-  }
-
-  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
-  if (chk==1 && rank == 0) {
-    printf("\n Single large get test PASSES\n");
-  } else if (chk == 0) {
-    printf("\n Single large get test FAILS\n");
-  }
-  if ("\n Testing get from three dimensional array\n");
-  int three = 3;
-  idx_type dims3d[3], hi3[3], lo3[3], ld3[2];
-  dims3d[0] = DIM3;
-  dims3d[1] = 2*DIM3;
-  dims3d[2] = 4*DIM3;
-  XGA::GlobalArray<data_type> ga3d(group, three, dims3d);
-  ga3d.allocate();
-  delete [] buf;
-  nghbr = (rank+1)%size;
-  ga3d.distribution(rank,lo3,hi3);
-  ga3d.accessPtr(lo3, hi3, &vptr, ld3);
-  dptr = static_cast<data_type*>(vptr);
-  idx_type k, kdim;
-  idim = hi3[0]-lo3[0]+1;
-  jdim = hi3[1]-lo3[1]+1;
-  kdim = hi3[2]-lo3[2]+1;
-  buf = new data_type[idim*jdim*kdim];
-  ld3[0] = jdim;
-  ld3[1] = kdim;
-  /* initialize local buffer to zero */
-  for (i=0; i<idim; i++) {
-    for (j=0; j<jdim; j++) {
-      for (k=0; k<kdim; k++) {
-        buf[k+j*kdim+i*kdim*jdim] = static_cast<data_type>(0);
-      }
-    }
-  }
-  /* initialize global array */
-  for (i=0; i<idim; i++) {
-    for (j=0; j<jdim; j++) {
-      for (k=0; k<kdim; k++) {
-        dptr[k+j*kdim+i*kdim*jdim] = static_cast<data_type>(
-            k+lo3[2]+(j+lo3[1])*dims3d[2]+(i+lo3[0])*dims3d[2]*dims3d[1]);
-      }
-    }
-  }
-  ga3d.releasePtr(lo3, hi3);
-  ga3d.sync();
-  ga3d.distribution(nghbr,lo3,hi3);
-  /* divide each processor block into 8 sub-blocks */
-  idx_type plo3[3], phi3[3];
-  for (n=0; n<8; n++) {
-    if (n==0) {
-      plo3[0] = lo3[0];
-      phi3[0] = lo3[0]+(hi3[0]-lo3[0])/2;
-      plo3[1] = lo3[1];
-      phi3[1] = lo3[1]+(hi3[1]-lo3[1])/2;
-      plo3[2] = lo3[2];
-      phi3[2] = lo3[2]+(hi3[2]-lo3[2])/2;
-    } else if (n==1) {
-      plo3[0] = lo3[0]+(hi3[0]-lo3[0])/2 + 1;
-      phi3[0] = hi3[0];
-      plo3[1] = lo3[1];
-      phi3[1] = lo3[1]+(hi3[1]-lo3[1])/2;
-      plo3[2] = lo3[2];
-      phi3[2] = lo3[2]+(hi3[2]-lo3[2])/2;
-    } else if (n==2) {
-      plo3[0] = lo3[0];
-      phi3[0] = lo3[0]+(hi3[0]-lo3[0])/2;
-      plo3[1] = lo3[1]+(hi3[1]-lo3[1])/2 + 1;
-      phi3[1] = hi3[1];
-      plo3[2] = lo3[2];
-      phi3[2] = lo3[2]+(hi3[2]-lo3[2])/2;
-    } else if (n==3) {
-      plo3[0] = lo3[0]+(hi3[0]-lo3[0])/2 + 1;
-      phi3[0] = hi3[0];
-      plo3[1] = lo3[1]+(hi3[1]-lo3[1])/2 + 1;
-      phi3[1] = hi3[1];
-      plo3[2] = lo3[2];
-      phi3[2] = lo3[2]+(hi3[2]-lo3[2])/2;
-    } else if (n==4) {
-      plo3[0] = lo3[0];
-      phi3[0] = lo3[0]+(hi3[0]-lo3[0])/2;
-      plo3[1] = lo3[1];
-      phi3[1] = lo3[1]+(hi3[1]-lo3[1])/2;
-      plo3[2] = lo3[2]+(hi3[2]-lo3[2])/2 + 1;
-      phi3[2] = hi3[2];
-    } else if (n==5) {
-      plo3[0] = lo3[0]+(hi3[0]-lo3[0])/2 + 1;
-      phi3[0] = hi3[0];
-      plo3[1] = lo3[1];
-      phi3[1] = lo3[1]+(hi3[1]-lo3[1])/2;
-      plo3[2] = lo3[2]+(hi3[2]-lo3[2])/2 + 1;
-      phi3[2] = hi3[2];
-    } else if (n==6) {
-      plo3[0] = lo3[0];
-      phi3[0] = lo3[0]+(hi3[0]-lo3[0])/2;
-      plo3[1] = lo3[1]+(hi3[1]-lo3[1])/2 + 1;
-      phi3[1] = hi3[1];
-      plo3[2] = lo3[2]+(hi3[2]-lo3[2])/2 + 1;
-      phi3[2] = hi3[2];
-    } else if (n==7) {
-      plo3[0] = lo3[0]+(hi3[0]-lo3[0])/2 + 1;
-      phi3[0] = hi3[0];
-      plo3[1] = lo3[1]+(hi3[1]-lo3[1])/2 + 1;
-      phi3[1] = hi3[1];
-      plo3[2] = lo3[2]+(hi3[2]-lo3[2])/2 + 1;
-      phi3[2] = hi3[2];
-    }
-    data_type *tbuf = buf + plo3[2]-lo3[2]+(plo3[1]-lo3[1])*kdim
-      +(plo3[0]-lo3[0])*kdim*jdim;
-    ga3d.get(plo3,phi3,tbuf,ld3);
-  }
-  ga3d.sync();
-  ga3d.distribution(rank,lo3,hi3);
-  ga3d.accessPtr(lo3, hi3, &vptr, ld3);
-  dptr = static_cast<data_type*>(vptr);
-  ok = 1;
-  idim = hi3[0]-lo3[0]+1;
-  jdim = hi3[1]-lo3[1]+1;
-  kdim = hi3[2]-lo3[2]+1;
-  for (i=0; i<idim; i++) {
-    for (j=0; j<jdim; j++) {
-      for (k=0; k<kdim; k++) {
-        if (dptr[k+j*kdim+i*kdim*jdim] !=
-            static_cast<data_type>(k+lo3[2]+(j+lo3[1])*dims3d[2]
-              +(i+lo3[0])*dims3d[2]*dims3d[1])) {
-          printf("p[%d] Check fails for i: %d j: %d k: %d"
-              " actual: %f expected: %f\n",
-              wrank,i+lo3[0],j+lo3[1],k+lo3[2],dptr[k+j*kdim+i*kdim*jdim],
-              static_cast<data_type>(k+lo3[2]+(j+lo[1])*dims3d[2]
-                + (i+lo3[0])*dims3d[2]*dims3d[1]));
-          ok = 0;
-        }
-      }
-    }
-  }
-  ga3d.releasePtr(lo3, hi3);
-
-  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
-  if (chk==1 && rank == 0) {
-    printf("\n 3D get test PASSES\n\n");
-  } else if (chk == 0) {
-    printf("\n 3D get test FAILS\n\n");
-  }
-  delete [] buf;
-  ga3d.clear();
-
-  /* Test lapack data layout */
-  int pdims[3];
-  factor(3, size, pdims);
-  if (rank == 0) {
-    printf("\n Testing get from three dimensional array\n");
-    printf(" with ScaLAPACK data layout and a %d x %d x %d"
-        " proc grid layout\n",pdims[0],pdims[1],pdims[2]);
-  }
-  dims3d[0] = 3;
-  dims3d[1] = 5;
-  dims3d[2] = 7;
-  XGA::GlobalArray<data_type> gala(group, three, dims3d);
-  idx_type block_dims[3];
-  block_dims[0] = BLOCKDIM;
-  block_dims[1] = BLOCKDIM;
-  block_dims[2] = BLOCKDIM;
-  gala.setBlockLayout(block_dims, pdims);
-  gala.allocate();
-  /* find proc grid coordinates of this processor */
-  int ix, iy, iz;
-  n = rank;
-  iz = n%pdims[2];
-  n = (n-iz)/pdims[2];
-  iy = n%pdims[1];
-  ix = (n-iy)/pdims[1];
-  /* initialize array. Start by finding number of blocks in each
-   * direction */
-  int nx, ny, nz;
-  nx = dims3d[0]/block_dims[0];
-  if (nx*block_dims[0] < dims3d[0]) nx++;
-  ny = dims3d[1]/block_dims[1];
-  if (ny*block_dims[1] < dims3d[1]) ny++;
-  nz = dims3d[2]/block_dims[2];
-  if (nz*block_dims[2] < dims3d[2]) nz++;
-  /* loop over all blocks held by this process */
-  int index[3];
-  int chkcnt = 0;
-  for (i=ix; i<nx; i+=pdims[0]) {
-    index[0] = i;
-    lo3[0] = i*block_dims[0];
-    hi3[0] = (i+1)*block_dims[0]-1;
-    if (hi3[0] >= dims3d[0]) hi3[0] = dims3d[0]-1;
-    for (j=iy; j<ny; j+=pdims[1]) {
-      index[1] = j;
-      lo3[1] = j*block_dims[1];
-      hi3[1] = (j+1)*block_dims[1]-1;
-      if (hi3[1] >= dims3d[1]) hi3[1] = dims3d[1]-1;
-      for (k=iz; k<nz; k+=pdims[2]) {
-        index[2] = k;
-        lo3[2] = k*block_dims[2];
-        hi3[2] = (k+1)*block_dims[2]-1;
-        if (hi3[2] >= dims3d[2]) hi3[2] = dims3d[2]-1;
-        gala.accessBlockGridPtr(index,&vptr,ld3);
-//        printf("p[%d] index: [%d:%d:%d] ld[%d:%d]\n",rank,index[0],
-//            index[1],index[2], ld3[0],ld3[1]);
-        dptr = static_cast<data_type*>(vptr);
-        int l, m;
-        for (l=lo3[0]; l<=hi3[0]; l++) {
-          for (m=lo3[1]; m<=hi3[1]; m++) {
-            for (n=lo3[2]; n<=hi3[2]; n++) {
-              dptr[n-lo3[2]+(m-lo3[1])*ld3[1]+(l-lo3[0])*ld3[0]*ld3[1]]
-                = static_cast<data_type>(n+m*dims3d[2]
-                    +l*dims3d[2]*dims3d[1]);
-            }
-          }
-        }
-      }
-      gala.releaseBlockGridPtr(index);
-    }
-  }
-  /* calculate bounds of block to retrieve using get*/
-  lo3[0] = (ix*dims3d[0])/pdims[0];
-  lo3[1] = (iy*dims3d[1])/pdims[1];
-  lo3[2] = (iz*dims3d[2])/pdims[2];
-  if (ix < pdims[0]-1) {
-    hi3[0] = ((ix+1)*dims3d[0])/pdims[0]-1;
-  } else {
-    hi3[0] = dims3d[0]-1;
-  }
-  if (iy < pdims[1]-1) {
-    hi3[1] = ((iy+1)*dims3d[1])/pdims[1]-1;
-  } else {
-    hi3[1] = dims3d[1]-1;
-  }
-  if (iz < pdims[2]-1) {
-    hi3[2] = ((iz+1)*dims3d[2])/pdims[2]-1;
-  } else {
-    hi3[2] = dims3d[2]-1;
-  }
-  ld3[0] = hi3[1]-lo3[1]+1;
-  ld3[1] = hi3[2]-lo3[2]+1;
-  nelems = (hi3[0]-lo3[0]+1)*(hi3[1]-lo3[1]+1)*(hi3[2]-lo3[2]+1);
-  buf = new data_type[nelems];
-  gala.sync();
-  gala.get(lo3, hi3, buf, ld3);
-
-  /* check values */
-  ok = 1;
-  for (i=lo3[0]; i<=hi3[0]; i++) {
-    for (j=lo3[1]; j<=hi3[1]; j++) { 
-      for (k=lo3[2]; k<=hi3[2]; k++) {
-        if (static_cast<int>(std::real(buf[k-lo3[2]
-                +(j-lo3[1])*ld3[1]+(i-lo3[0])*ld3[1]*ld3[0]]))
-            != static_cast<int>(k+j*dims3d[2]+i*dims3d[2]*dims3d[1])) {
-          if (ok) printf("p[%d] Check fails for ijk: [%d:%d:%d]"
-              " actual: %d expected: %d\n",rank,i,j,k,
-              static_cast<int>(std::real(buf[k-lo3[2]
-                  +(j-lo3[1])*ld3[1]+(i-lo3[0])*ld3[1]*ld3[0]])),
-              static_cast<int>(k+j*dims3d[2]+i*dims3d[2]*dims3d[1]));
-          ok = 0;
-        }
-      }
-    }
-  }
-  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
-  if (chk==1 && rank == 0) {
-    printf("\n ScaLAPACK layout get test PASSES\n\n");
-  } else if (chk == 0 && rank == 0) {
-    printf("\n ScaLAPACK layout get test FAILS\n\n");
-  }
-  delete [] buf;
-  gala.clear();
-#endif
 }
 int main(int argc, char **argv)
 {

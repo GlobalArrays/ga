@@ -36,7 +36,7 @@ project(XGA)
 
 find_package(MPI)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 
 include_directories(AFTER ${MPI_INCLUDE_PATH})
 
@@ -136,3 +136,5 @@ add_executable(read_inc_unit_test.x testing/read_inc_unit_test.cpp)
 target_link_libraries(read_inc_unit_test.x xga cmx)
 add_executable(copy_unit_test.x testing/copy_unit_test.cpp)
 target_link_libraries(copy_unit_test.x xga cmx)
+add_executable(add_unit_test.x testing/add_unit_test.cpp)
+target_link_libraries(add_unit_test.x xga cmx)

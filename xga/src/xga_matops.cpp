@@ -199,11 +199,13 @@ void p_GA::add(void *alpha, p_GA *g_a, void *beta, p_GA *g_b)
     p_env->error("(add) all three arrays must be on same group",0);
   if (this->p_datatype != g_a->p_datatype ||
       this->p_datatype != g_b->p_datatype || this->p_datatype == XGA_UNKNOWN)
-    p_env->error("(add) all three arrays be the same datatype",0);
+    p_env->error("(add) all three arrays must be the same datatype",0);
+  type = this->p_datatype;
 
   me = a_grp->rank();
   if(!g_a->compare_distr(g_b) ||
       !this->compare_distr(g_a) || this->p_distr != REGULAR) {
+    printf("p[%d] (add) distributions are different\n",p_group->rank());
     /* TODO: need to add patch algorithm */
 #if 0
     /* distributions not identical */
@@ -220,7 +222,7 @@ void p_GA::add(void *alpha, p_GA *g_a, void *beta, p_GA *g_b)
 
   this->sync();
   this->distribution(me, _lo, _hi);
-  if (_lo[0]>0){
+  if (_lo[0]>=0){
     this->accessSegmentPtr(&ptr_c, &elems);
   }
 
@@ -228,7 +230,7 @@ void p_GA::add(void *alpha, p_GA *g_a, void *beta, p_GA *g_b)
     ptr_a  = ptr_c;
     elemsa = elems;
   }else { 
-    if (  _lo[0]>0 ){
+    if (  _lo[0]>=0 ){
       g_a->accessSegmentPtr(&ptr_a, &elemsa);
     }
   }
@@ -237,7 +239,7 @@ void p_GA::add(void *alpha, p_GA *g_a, void *beta, p_GA *g_b)
     ptr_b  = ptr_c;
     elemsb = elems;
   }else {
-    if (  _lo[0]>0 ){
+    if (  _lo[0]>=0 ){
       g_b->accessSegmentPtr(&ptr_b, &elemsb);
     }
   }
@@ -256,11 +258,12 @@ void p_GA::add(void *alpha, p_GA *g_a, void *beta, p_GA *g_b)
   _a = reinterpret_cast<_type*>(_ptr_a);                               \
   _b = reinterpret_cast<_type*>(_ptr_b);                               \
   _c = reinterpret_cast<_type*>(_ptr_c);                               \
-  for (_i=0; _i<_nelems; _i++)                                         \
-    _c[i] = _alpha*_a[_i]+_beta*_b[_i];                                \
+  for (_i=0; _i<_nelems; _i++) {                                       \
+    _c[_i] = _alpha*_a[_i]+_beta*_b[_i];                               \
+  }                                                                    \
 }
 
-  if (_lo[0]>0){
+  if (_lo[0]>=0){
     /* operation on the "local" piece of data */
     switch(type){
       case XGA_DOUBLE:

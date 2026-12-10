@@ -124,6 +124,7 @@ void p_GA::setBlockLayout(int64_t *dims, int *proc_grid)
 void p_GA::setIrregularDistribution(int64_t *mapc, int *nblock)
 {
   int rank = p_group->rank();
+  nproc = p_group->size();
   if (p_active) {
     p_env->error("(setIrregularDistribution) array has already been allocated",-1);
   }
@@ -132,7 +133,7 @@ void p_GA::setIrregularDistribution(int64_t *mapc, int *nblock)
   for (i=0; i<p_ndim; i++) ncnt *= nblock[i];
   if (ncnt != nproc) {
     p_env->error("(setIrregularDistribution) number of processors in"
-        "nblock does not match size of group",ncnt);
+        " nblock does not match size of group",ncnt);
   }
   ncnt = 0;
   for (i=0; i<p_ndim; i++) ncnt += nblock[i];
@@ -292,7 +293,7 @@ void p_GA::allocate()
 
   /* create distributed allocation */
   p_alloc = new CMX::Allocation;
-  if (!p_alloc->malloc(p_size, p_group->getCMXGroup())) {
+  if (p_alloc->malloc(p_size, p_group->getCMXGroup())) {
     p_env->error("(allocate) unable to allocate memory",p_size);
   }
   std::vector<void*> pvec;
@@ -423,7 +424,7 @@ void p_GA::copyPatch(char trans, int64_t *alo, int64_t *ahi,
         return;
     /* they are in the same GA, but not the same patch */
     } else if (patch_intersect(alo, ahi, blo, bhi, andim)) {
-      p_env->error("array patches cannot overlap when copying to self ", 0);
+      p_env->error("(copyPatch) array patches cannot overlap when copying to self ", 0);
     }
   }
 
@@ -432,10 +433,10 @@ void p_GA::copyPatch(char trans, int64_t *alo, int64_t *ahi,
   /* check if patch indices and dims match */
   for(i=0; i<andim; i++)
     if(alo[i] < 0 || ahi[i] >= adims[i])
-      p_env->error("g_a indices out of range ", 0);
+      p_env->error("(copyPatch) g_a indices out of range ", 0);
   for(i=0; i<bndim; i++)
     if(blo[i] < 0 || bhi[i] >= bdims[i])
-      p_env->error("g_b indices out of range ", 0);
+      p_env->error("(copyPatch) g_b indices out of range ", 0);
 
   /* check if numbers of elements in two patches match each other */
   atotal = 1; btotal = 1;
@@ -987,7 +988,7 @@ void p_GA::accessBlockGridPtr(int *l_index, void **rptr, int64_t *ld)
   } else if (p_distr == SCALAPACK) {
     for (i=0; i<p_ndim; i++) {
       int nblocks = p_dims[i]/blk_dims[i];
-      if (l_index[i] < 0 || l_index[i] >= nblocks)
+      if (l_index[i] < 0 || l_index[i] > nblocks)
         p_env->error("(accessBlockGridPtr) block index is outside allowed values",
             l_index[i]);
     }
