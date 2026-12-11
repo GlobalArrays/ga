@@ -1,6 +1,6 @@
-=============================================
-README for Global Arrays and ARMCI Benchmarks
-=============================================
+===================================
+README for Global Arrays Benchmarks
+===================================
 
 How to Build the Benchmarks
 ---------------------------
@@ -17,12 +17,9 @@ It is *much* easier to use the installed ga-config script!
 
 Directory Contents
 ------------------
--armci_perf.c   ARMCI benchmark where proc 0 sequentially communicates with
-                the other 1..P procs
 -config.fh      a few necessary preprocessor symbols for Fortran
 -config.h       a few necessary preprocessor symbols for C
--ga_perf.c      GA benchmark demonstrating the overhead added by the GA layer
-                compared to the "armci_perf.c" benchmark
+-ga_perf.c      GA benchmark measuring put/get/accumulate performance
 -ga_ptp.F       GA benchmark where all procs communicate
 -ga_shift.F     GA benchmark using a shift algorithm
 -LICENSE        legal information about these files

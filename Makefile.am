@@ -5,8 +5,6 @@
 # This Makefile.am follows many of the suggestions outlined in the paper
 # "Recursive Make Considered Harmful".  We do not use automake's
 # 'include' feature (instead preferring a single, large Makefile.am).
-# We do recurse into the armci directory, but since armci is a stand-alone
-# package this is the correct behavior.
 #
 # Additional targets:
 # Besides the traditional make targets supplied by automake, we have added the
@@ -1642,32 +1640,21 @@ if ARMCI_NETWORK_ARMCI
 else
 if ARMCI_SRC_DIR_COMEX
 MAYBE_COMEX = comex
-else
-MAYBE_ARMCI = armci
 endif
 endif
 
-SUBDIRS = $(MAYBE_COMEX) $(MAYBE_ARMCI) .
+SUBDIRS = $(MAYBE_COMEX) .
 
 if ARMCI_NETWORK_ARMCI
 else
 if ARMCI_SRC_DIR_COMEX
 comex/libarmci.la:
 	($(am__cd) comex && $(MAKE) $(AM_MAKEFLAGS) all) || exit 1;
-else
-armci/libarmci.la:
-	($(am__cd) armci && $(MAKE) $(AM_MAKEFLAGS) all) || exit 1;
 endif
 endif
 
 if ARMCI_SRC_DIR_COMEX
 AM_CPPFLAGS += -I$(top_srcdir)/comex/src-armci
-else
-
-if ARMCI_NETWORK_ARMCI
-else
-AM_CPPFLAGS += -I$(top_srcdir)/armci/src/include
-endif
 endif
 
 # As of ga-5-2 libarmci is no longer rolled up into libga.
@@ -1686,8 +1673,6 @@ libga_la_LIBADD += $(GA_MP_LIBS)
 else
 if ARMCI_SRC_DIR_COMEX
 libga_la_LIBADD += comex/libarmci.la
-else
-libga_la_LIBADD += armci/libarmci.la
 endif
 endif
 libga_la_LIBADD += $(MAYBE_FLIBS)

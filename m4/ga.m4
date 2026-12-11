@@ -9,7 +9,7 @@ AC_CACHE_CHECK([whether this package is part of GA distribution],
         [ga_cv_libga_la_found=no])])
 AS_IF([test "x$ga_cv_libga_la_found" = xyes],
     [GA_LIBS="../libga.la"
-     GA_CPPFLAGS="-I$srcdir/../global/src -I../global/src -I$srcdir/../ma -I../ma -I../gaf2c -I../armci/gaf2c -I$srcdir/../armci/src/include"
+     GA_CPPFLAGS="-I$srcdir/../global/src -I../global/src -I$srcdir/../ma -I../ma -I../gaf2c"
      GA_FLIBS=`echo '@FLIBS@' | ../config.status --file=-`],
     [ga_save_PATH="$PATH"
      AS_IF([test -d $with_ga], [PATH="$with_ga:$PATH"])
