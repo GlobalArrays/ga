@@ -187,10 +187,9 @@ void p_GA::add(void *alpha, p_GA *g_a, void *beta, p_GA *g_b)
   int64_t _ld[MAXDIM-1];
   int64_t _lo[MAXDIM];
   int64_t _hi[MAXDIM];
-  int64_t adims[MAXDIM];
-  int64_t bdims[MAXDIM];
-  int64_t cdims[MAXDIM];
+  int64_t *adims, *bdims, *cdims;
   int andim, bndim, cndim;
+  int n;
  
   a_grp = g_a->p_group;
   b_grp = g_b->p_group;
@@ -201,22 +200,22 @@ void p_GA::add(void *alpha, p_GA *g_a, void *beta, p_GA *g_b)
       this->p_datatype != g_b->p_datatype || this->p_datatype == XGA_UNKNOWN)
     p_env->error("(add) all three arrays must be the same datatype",0);
   type = this->p_datatype;
+  bool same = true;
+  for (n=0; n<this->p_ndim; n++) {
+    if (this->p_dims[n] != g_a->p_dims[n]) same = false;
+    if (this->p_dims[n] != g_b->p_dims[n]) same = false;
+  }
+  if (!same)
+    p_env->error("(add) all three arrays must have same dimensions",0);
 
   me = a_grp->rank();
   if(!g_a->compare_distr(g_b) ||
       !this->compare_distr(g_a) || this->p_distr != REGULAR) {
-    printf("p[%d] (add) distributions are different\n",p_group->rank());
-    /* TODO: need to add patch algorithm */
-#if 0
-    /* distributions not identical */
-    pnga_inquire(g_a, &type, &andim, adims);
-    pnga_inquire(g_b, &type, &bndim, bdims);
-    pnga_inquire(g_b, &type, &cndim, cdims);
-
-    pnga_add_patch(alpha, g_a, one_arr, adims, beta, g_b, one_arr, bdims,
-        g_c, one_arr, cdims);
-#endif
-
+    for (n=0; n<p_ndim; n++) {
+      _lo[n] = 0;
+      _hi[n] = this->p_dims[n]-1;
+    }
+    this->addPatch(alpha, g_a, _lo, _hi, beta, g_b, _lo, _hi, _lo, _hi);
     return;
   }
 
@@ -346,14 +345,19 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
   int bndim = g_b->p_ndim;
   int cndim = this->p_ndim;
   /* check if patch indices and dims match */
+  for (i=0; i<andim; i++) {
+    adims[i] = g_a->p_dims[i];
+    bdims[i] = g_b->p_dims[i];
+    cdims[i] = this->p_dims[i];
+  }
   for(i=0; i<andim; i++)
-    if(alo[i] <= 0 || ahi[i] > adims[i])
+    if(alo[i] < 0 || ahi[i] >= adims[i])
       p_env->error("(addPatch) g_a indices out of range ", 0);
   for(i=0; i<bndim; i++)
-    if(blo[i] <= 0 || bhi[i] > bdims[i])
+    if(blo[i] < 0 || bhi[i] >= bdims[i])
       p_env->error("(addPatch) g_b indices out of range ", 0);
   for(i=0; i<cndim; i++)
-    if(clo[i] <= 0 || chi[i] > cdims[i])
+    if(clo[i] < 0 || chi[i] >= cdims[i])
       p_env->error("(addPatch) result indices out of range ", 0);
 
   /* check if numbers of elements in patches match each other */

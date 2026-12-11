@@ -28,7 +28,7 @@ void add_test()
 
   idx_type lo[2], hi[2], ld;
   if (rank == 0) {
-    printf("\n Testing add on whole blocks with matching distributions\n");
+    printf("\n Testing add on whole arrays with matching distributions\n");
   }
   ga.distribution(rank,lo,hi);
   void *vptr;
@@ -73,15 +73,14 @@ void add_test()
   MPI_Comm comm = group->MPIComm();
   MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
   if (chk==1 && rank == 0) {
-    printf("\n Full block add test PASSES\n");
+    printf("\n Whole array add test PASSES\n");
   } else if (chk == 0 && rank == 0) {
-    printf("\n Full block add test FAILS\n");
+    printf("\n Whole array add test FAILS\n");
   }
   gb.clear();
   gc.clear();
-#if 0
   if (rank == 0) {
-    printf("\n Testing copy on whole blocks with mismatched distributions\n");
+    printf("\n Testing add on whole arrays with mismatched distributions\n");
   }
   /* create an array with a different disrtribution than ga */
   std::vector<int> part(ndim);
@@ -107,19 +106,23 @@ void add_test()
   gb.setIrregularDistribution(&map[0], &part[0]);
   gb.allocate();
   ga.copy(&gb);
-  gb.distribution(rank,lo,hi);
+  /* set gc with same distribution as ga */
+  gc.setDimensions(ndim, dims);
+  gc.allocate();
+  gc.add(&alpha,&ga,&beta,&gb);
+  gc.distribution(rank,lo,hi);
   idim = hi[0]-lo[0]+1;
   jdim = hi[1]-lo[1]+1;
-  gb.accessPtr(lo, hi, &vptr, &ld);
+  gc.accessPtr(lo, hi, &vptr, &ld);
   dptr = static_cast<data_type*>(vptr);
   ok = 1;
   for (i=0; i<idim; i++) {
     for (j=0; j<jdim; j++) {
-      if (ok && dptr[j+jdim*i] != static_cast<data_type>((j+lo[1]
+      if (ok && dptr[j+jdim*i] != static_cast<data_type>(2*(j+lo[1]
               + (i+lo[0])*dims[1]))) {
         printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
             wrank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+jdim*i])),
-            static_cast<data_type>(j+lo[1] + (i+lo[0])*dims[1]));
+            static_cast<data_type>(2*(j+lo[1] + (i+lo[0])*dims[1])));
         ok = 0;
       }
     }
@@ -127,10 +130,13 @@ void add_test()
   gb.releasePtr(lo, hi);
   MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
   if (chk==1 && rank == 0) {
-    printf("\n Full block copy with mismatched distribution test PASSES\n");
+    printf("\n Whole array add with mismatched distribution test PASSES\n");
   } else if (chk == 0 && rank == 0) {
-    printf("\n Full block copy with mismatched distribution test FAILS\n");
+    printf("\n Whole array add with mismatched distribution test FAILS\n");
   }
+  gb.clear();
+  gc.clear();
+#if 0
   if (rank == 0) {
     printf("\n Testing patch copy between different arrays\n");
   }
