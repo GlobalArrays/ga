@@ -110,8 +110,14 @@ static ga_armcihdl_t armci_ihdl_array[MAX_NUM_NB_HDLS];
  * ARMCI implementations, to double frees of the request array and segfaults.
  * All access to the pools is serialized with this mutex. */
 static pthread_mutex_t nb_pool_lock = PTHREAD_MUTEX_INITIALIZER;
-#define NB_POOL_LOCK()   pthread_mutex_lock(&nb_pool_lock)
-#define NB_POOL_UNLOCK() pthread_mutex_unlock(&nb_pool_lock)
+#define NB_POOL_LOCK()                    \
+  if (_use_multiple_threads) {            \
+    pthread_mutex_lock(&nb_pool_lock);    \
+  }
+#define NB_POOL_UNLOCK()                  \
+  if (_use_multiple_threads) {            \
+    pthread_mutex_unlock(&nb_pool_lock);  \
+  }
 
 static int lastGAhandle = -1; /* last assigned ga handle */
 static int lastARMCIhandle = -1; /* last assigned armci handle */

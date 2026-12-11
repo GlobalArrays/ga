@@ -115,6 +115,7 @@ int GA_Default_Proc_Group = -1;
 int ga_armci_world_group=0;
 int GA_Init_Proc_Group = -2;
 Integer GA_Debug_flag = 0;
+int _use_multiple_threads = 0;
 static Integer GA_Rand_seed = -1;
 static MTRand GA_Rand;
 
@@ -343,6 +344,7 @@ void pnga_initialize()
 {
     Integer  i, j,nproc, nnode, zero;
     int bytes;
+    int thread_query;
     GA_Internal_Threadsafe_Lock();
 #ifdef MSG_COMMS_MPI
         MPI_Comm comm;
@@ -382,6 +384,13 @@ void pnga_initialize()
         }
         ARMCIinitialized = 1;
     }
+
+#ifdef MSG_COMMS_MPI
+    MPI_Query_thread(&thread_query);
+    if (thread_query != MPI_THREAD_SINGLE) {
+      _use_multiple_threads = 1;
+    }
+#endif
     
     GA_Default_Proc_Group = -1;
     /* zero in pointers in GA array */
