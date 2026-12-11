@@ -451,7 +451,7 @@ bool p_GA::nextLocalBlock(int64_t plo[], int64_t phi[],
     accessBlockGridPtr(index,&vptr,ld);
     *ptr = static_cast<char*>(vptr);
     index[p_ndim-1] += blk_inc[p_ndim-1];
-    for (i=p_ndim-1; i<=0; i--) {
+    for (i=p_ndim-1; i>=0; i--) {
       if (index[i] >= blk_num[i] && i>0) {
         index[i] = proc_index[i];
         index[i-1] += blk_inc[i-1];

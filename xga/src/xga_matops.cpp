@@ -458,6 +458,7 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
         A_created = 1;
         g_A->distribution(me, loA, hiA);
       }
+      p_env->sync(p_group);
       if(andim > bndim) cndim = bndim;
       if(andim < bndim) cndim = andim;
 
@@ -517,6 +518,7 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
        */
       g_B = this->duplicate();
       g_b->copyPatch(notrans, blo, bhi, g_B, clo, chi);
+      p_env->sync(p_group);
       bndim = cndim;
       B_created = 1;
       g_B->distribution(me, loB, hiB);
@@ -583,6 +585,7 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
       if(andim < bndim) cndim = andim;
       cndim = bndim;
       g_a->copyPatch(notrans, alo, ahi, this, clo, chi);
+      p_env->sync(p_group);
       this->scalePatch(clo, chi, alpha);
       /*  determine subsets of my patches to access  */
       if (patch_intersect(clo, chi, loC, hiC, cndim)){
@@ -632,6 +635,7 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
 
     g_B = this->duplicate();
     g_b->copyPatch(notrans, blo, bhi, g_B, clo, chi);
+    p_env->sync(p_group);
     bndim = cndim;
     B_created = 1;
 
