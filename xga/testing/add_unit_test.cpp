@@ -127,13 +127,95 @@ void add_test()
       }
     }
   }
-  gb.releasePtr(lo, hi);
+  gc.releasePtr(lo, hi);
   MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
   if (chk==1 && rank == 0) {
     printf("\n Whole array add with mismatched distribution test PASSES\n");
   } else if (chk == 0 && rank == 0) {
     printf("\n Whole array add with mismatched distribution test FAILS\n");
   }
+  gc.zero();
+  if (rank == 0) {
+    printf("\n Second test of add on whole arrays with mismatched distributions\n");
+  }
+  gc.add(&alpha,&gb,&beta,&ga);
+  gc.distribution(rank,lo,hi);
+  idim = hi[0]-lo[0]+1;
+  jdim = hi[1]-lo[1]+1;
+  gc.accessPtr(lo, hi, &vptr, &ld);
+  dptr = static_cast<data_type*>(vptr);
+  ok = 1;
+  for (i=0; i<idim; i++) {
+    for (j=0; j<jdim; j++) {
+      if (ok && dptr[j+jdim*i] != static_cast<data_type>(2*(j+lo[1]
+              + (i+lo[0])*dims[1]))) {
+        printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
+            wrank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+jdim*i])),
+            static_cast<data_type>(2*(j+lo[1] + (i+lo[0])*dims[1])));
+        ok = 0;
+      }
+    }
+  }
+  gc.releasePtr(lo, hi);
+  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
+  if (chk==1 && rank == 0) {
+    printf("\n Second test of whole array add with mismatched distribution PASSES\n");
+  } else if (chk == 0 && rank == 0) {
+    printf("\n Second test of whole array add with mismatched distribution FAILS\n");
+  }
+  ga.clear();
+  tot = 0;
+  for (i=0; i<ndim; i++) {
+    for (j=0; j<part[i]; j++) {
+      map[tot] = j*dims[i]/part[i];
+      if (j==0) {
+        map[tot] = 0;
+      } else if  (j%2 == 0) {
+        map[tot]--;
+      } else {
+        map[tot]++;
+      }
+      tot++;
+    }
+  }
+  ga.setDimensions(ndim, dims);
+  ga.setIrregularDistribution(&map[0], &part[0]);
+  ga.allocate();
+  gb.copy(&ga);
+  gc.zero();
+  if (rank == 0) {
+    printf("\n Third test of add on whole arrays with mismatched distributions\n");
+  }
+  gc.add(&alpha,&ga,&beta,&gb);
+  gc.distribution(rank,lo,hi);
+  idim = hi[0]-lo[0]+1;
+  jdim = hi[1]-lo[1]+1;
+  gc.accessPtr(lo, hi, &vptr, &ld);
+  dptr = static_cast<data_type*>(vptr);
+  ok = 1;
+  for (i=0; i<idim; i++) {
+    for (j=0; j<jdim; j++) {
+      if (ok && dptr[j+jdim*i] != static_cast<data_type>(2*(j+lo[1]
+              + (i+lo[0])*dims[1]))) {
+        printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
+            wrank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+jdim*i])),
+            static_cast<data_type>(2*(j+lo[1] + (i+lo[0])*dims[1])));
+        ok = 0;
+      }
+    }
+  }
+  gc.releasePtr(lo, hi);
+  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
+  if (chk==1 && rank == 0) {
+    printf("\n Third test of whole array add with mismatched distribution PASSES\n");
+  } else if (chk == 0 && rank == 0) {
+    printf("\n Third test of whole array add with mismatched distribution FAILS\n");
+  }
+  ga.clear();
+  /* reset ga back to default distribution */
+  ga.setDimensions(ndim, dims);
+  ga.allocate();
+  gb.copy(&ga);
   gb.clear();
   gc.clear();
 #if 0

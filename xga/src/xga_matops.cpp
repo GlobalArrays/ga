@@ -446,19 +446,13 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
        *  - create a temp array that matches distribution of g_c
        *  - do C<= A
        */
-      if(g_b != this) {
-        this->copyPatch(notrans, alo, ahi, g_B, clo, chi);
-        andim = cndim;
-        g_A = this;
-        g_A->distribution(me, loA, hiA);
-      } else {
-        g_A = this->duplicate();
-        g_a->copyPatch(notrans, alo, ahi, g_A, clo, chi);
-        andim = cndim;
-        A_created = 1;
-        g_A->distribution(me, loA, hiA);
-      }
+      g_A = this->duplicate();
+      g_a->copyPatch(notrans, alo, ahi, g_A, clo, chi);
       p_env->sync(p_group);
+      andim = cndim;
+      A_created = 1;
+      g_A->distribution(me, loA, hiA);
+
       if(andim > bndim) cndim = bndim;
       if(andim < bndim) cndim = andim;
 
@@ -587,6 +581,7 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
       g_a->copyPatch(notrans, alo, ahi, this, clo, chi);
       p_env->sync(p_group);
       this->scalePatch(clo, chi, alpha);
+
       /*  determine subsets of my patches to access  */
       if (patch_intersect(clo, chi, loC, hiC, cndim)){
         g_B->accessPtr(loC, hiC, &B_ptr, ldB);
@@ -594,27 +589,27 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
 
         switch(ctype) {
           case XGA_DOUBLE:
-            acc_patch_values<double>(beta, loC, hiC, ldC, A_ptr, C_ptr);
+            acc_patch_values<double>(beta, loC, hiC, ldC, B_ptr, C_ptr);
             break;
           case XGA_DCOMPLEX:
             acc_patch_values<std::complex<double> >(beta, loC, hiC, ldC,
-                A_ptr, C_ptr);
+                B_ptr, C_ptr);
             break;
           case XGA_COMPLEX:
             acc_patch_values<std::complex<float> >(beta, loC, hiC, ldC,
-                A_ptr, C_ptr);
+                B_ptr, C_ptr);
             break;
           case XGA_INT:
-            acc_patch_values<int>(beta, loC, hiC, ldC, A_ptr, C_ptr);
+            acc_patch_values<int>(beta, loC, hiC, ldC, B_ptr, C_ptr);
             break;
           case XGA_FLOAT:
-            acc_patch_values<float>(beta, loC, hiC, ldC, A_ptr, C_ptr);
+            acc_patch_values<float>(beta, loC, hiC, ldC, B_ptr, C_ptr);
             break;
           case XGA_LONG:
-            acc_patch_values<long>(beta, loC, hiC, ldC, A_ptr, C_ptr);
+            acc_patch_values<long>(beta, loC, hiC, ldC, B_ptr, C_ptr);
             break;
           case XGA_LONGLONG:
-            acc_patch_values<long long>(beta, loC, hiC, ldC, A_ptr, C_ptr);
+            acc_patch_values<long long>(beta, loC, hiC, ldC, B_ptr, C_ptr);
             break;
           default:
             p_env->error("(addPatch) unknown data type",ctype);
