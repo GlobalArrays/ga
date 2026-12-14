@@ -1439,7 +1439,7 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
       if (!chk) {
         /* Evaluate additional offset for pointer */
         jtmp = 1;
-        offset += (loA[ndim-1]-loS[ndim-1])*jtmp;
+        offset = (loA[ndim-1]-loS[ndim-1])*jtmp;
         for (j=ndim-2; j>=0; j--) {
           jtmp *= ld[j];
           offset += (loA[j]-loS[j])*jtmp;

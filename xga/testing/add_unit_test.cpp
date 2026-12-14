@@ -218,20 +218,24 @@ void add_test()
   gb.copy(&ga);
   gb.clear();
   gc.clear();
-#if 0
   if (rank == 0) {
-    printf("\n Testing patch copy between different arrays\n");
+    printf("\n Testing add patch between different arrays\n");
   }
   /* test copy patch function */
-  gb.zero();
+  gb.setDimensions(ndim, dims);
+  gb.allocate();
+  ga.copy(&gb);
+  gc.setDimensions(ndim, dims);
+  gc.allocate();
+  gc.zero();
   idx_type plo[2], phi[2];
   plo[0] = dims[0]/4;
   plo[1] = dims[1]/4;
   phi[0] = plo[0] + dims[0]/2;
   phi[1] = plo[1] + dims[1]/2;
-  ga.copyPatch(plo, phi, &gb, plo, phi);
+  gc.addPatch(&alpha, &ga, plo, phi, &beta, &gb, plo, phi, plo, phi);
   /* check values in patch */
-  gb.distribution(rank,lo,hi);
+  gc.distribution(rank,lo,hi);
   bool ovrlp = true;
   for (i=0; i<ndim; i++) {
     if (hi[i] < plo[i] || lo[i] > phi[i]) ovrlp = false;
@@ -244,29 +248,186 @@ void add_test()
     }
     idim = hi[0]-lo[0]+1;
     jdim = hi[1]-lo[1]+1;
-    gb.accessPtr(lo, hi, &vptr, &ld);
+    gc.accessPtr(lo, hi, &vptr, &ld);
     dptr = static_cast<data_type*>(vptr);
     for (i=0; i<idim; i++) {
       for (j=0; j<jdim; j++) {
-        if (ok && dptr[j+ld*i] != static_cast<data_type>((j+lo[1]
+        if (ok && dptr[j+ld*i] != static_cast<data_type>(2*(j+lo[1]
                 + (i+lo[0])*dims[1]))) {
           printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
               wrank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+ld*i])),
-              static_cast<data_type>(j+lo[1] + (i+lo[0])*dims[1]));
+              static_cast<data_type>(2*(j+lo[1] + (i+lo[0])*dims[1])));
           ok = 0;
         }
       }
     }
-    gb.releasePtr(lo, hi);
+    gc.releasePtr(lo, hi);
   }
   MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
   if (chk==1 && rank == 0) {
-    printf("\n Patch copy test between different arrays PASSES\n");
+    printf("\n Add patch test between different arrays PASSES\n");
   } else if (chk == 0 && rank == 0) {
-    printf("\n Patch copy test between different arrays FAILS\n");
+    printf("\n Add patch test between different arrays FAILS\n");
   }
   gb.clear();
+  if (rank == 0) {
+    printf("\n Testing add patch for arrays with different distributions\n");
+  }
+  tot = 0;
+  for (i=0; i<ndim; i++) {
+    for (j=0; j<part[i]; j++) {
+      map[tot] = j*dims[i]/part[i];
+      if (j==0) {
+        map[tot] = 0;
+      } else if  (j%2 == 0) {
+        map[tot]++;
+      } else {
+        map[tot]--;
+      }
+      tot++;
+    }
+  }
+  gb.setDimensions(ndim, dims);
+  gb.setIrregularDistribution(&map[0], &part[0]);
+  gb.allocate();
+  ga.copy(&gb);
+  gc.zero();
+  gc.addPatch(&alpha, &ga, plo, phi, &beta, &gb, plo, phi, plo, phi);
+  /* check values in patch */
+  gc.distribution(rank,lo,hi);
+  ovrlp = true;
+  for (i=0; i<ndim; i++) {
+    if (hi[i] < plo[i] || lo[i] > phi[i]) ovrlp = false;
+  }
+  ok = 1;
+  if (ovrlp) {
+    for (i=0; i<ndim; i++) {
+      if (plo[i] > lo[i]) lo[i] = plo[i];
+      if (phi[i] < hi[i]) hi[i] = phi[i];
+    }
+    idim = hi[0]-lo[0]+1;
+    jdim = hi[1]-lo[1]+1;
+    gc.accessPtr(lo, hi, &vptr, &ld);
+    dptr = static_cast<data_type*>(vptr);
+    for (i=0; i<idim; i++) {
+      for (j=0; j<jdim; j++) {
+        if (ok && dptr[j+ld*i] != static_cast<data_type>(2*(j+lo[1]
+                + (i+lo[0])*dims[1]))) {
+          printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
+              wrank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+ld*i])),
+              static_cast<data_type>(2*(j+lo[1] + (i+lo[0])*dims[1])));
+          ok = 0;
+        }
+      }
+    }
+    gc.releasePtr(lo, hi);
+  }
+  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
+  if (chk==1 && rank == 0) {
+    printf("\n Add patch test for different distributions PASSES\n");
+  } else if (chk == 0 && rank == 0) {
+    printf("\n Add patch test for different distributions FAILS\n");
+  }
+  if (rank == 0) {
+    printf("\n Second test of add patch for arrays with different distributions\n");
+  }
+  gc.zero();
+  gc.addPatch(&alpha, &gb, plo, phi, &beta, &ga, plo, phi, plo, phi);
+  /* check values in patch */
+  gc.distribution(rank,lo,hi);
+  ovrlp = true;
+  for (i=0; i<ndim; i++) {
+    if (hi[i] < plo[i] || lo[i] > phi[i]) ovrlp = false;
+  }
+  ok = 1;
+  if (ovrlp) {
+    for (i=0; i<ndim; i++) {
+      if (plo[i] > lo[i]) lo[i] = plo[i];
+      if (phi[i] < hi[i]) hi[i] = phi[i];
+    }
+    idim = hi[0]-lo[0]+1;
+    jdim = hi[1]-lo[1]+1;
+    gc.accessPtr(lo, hi, &vptr, &ld);
+    dptr = static_cast<data_type*>(vptr);
+    for (i=0; i<idim; i++) {
+      for (j=0; j<jdim; j++) {
+        if (ok && dptr[j+ld*i] != static_cast<data_type>(2*(j+lo[1]
+                + (i+lo[0])*dims[1]))) {
+          printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
+              wrank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+ld*i])),
+              static_cast<data_type>(2*(j+lo[1] + (i+lo[0])*dims[1])));
+          ok = 0;
+        }
+      }
+    }
+    gc.releasePtr(lo, hi);
+  }
+  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
+  if (chk==1 && rank == 0) {
+    printf("\n Second add patch test for different distributions PASSES\n");
+  } else if (chk == 0 && rank == 0) {
+    printf("\n Second add patch test for different distributions FAILS\n");
+  }
+  tot = 0;
+  for (i=0; i<ndim; i++) {
+    for (j=0; j<part[i]; j++) {
+      map[tot] = j*dims[i]/part[i];
+      if (j==0) {
+        map[tot] = 0;
+      } else if  (j%2 == 0) {
+        map[tot]--;
+      } else {
+        map[tot]++;
+      }
+      tot++;
+    }
+  }
+  ga.setDimensions(ndim, dims);
+  ga.setIrregularDistribution(&map[0], &part[0]);
+  ga.allocate();
+  gb.copy(&ga);
+  gc.zero();
+  if (rank == 0) {
+    printf("\n Third test of add patch for arrays with different distributions\n");
+  }
+  gc.addPatch(&alpha, &ga, plo, phi, &beta, &gb, plo, phi, plo, phi);
+  /* check values in patch */
+  gc.distribution(rank,lo,hi);
+  ovrlp = true;
+  for (i=0; i<ndim; i++) {
+    if (hi[i] < plo[i] || lo[i] > phi[i]) ovrlp = false;
+  }
+  ok = 1;
+  if (ovrlp) {
+    for (i=0; i<ndim; i++) {
+      if (plo[i] > lo[i]) lo[i] = plo[i];
+      if (phi[i] < hi[i]) hi[i] = phi[i];
+    }
+    idim = hi[0]-lo[0]+1;
+    jdim = hi[1]-lo[1]+1;
+    gc.accessPtr(lo, hi, &vptr, &ld);
+    dptr = static_cast<data_type*>(vptr);
+    for (i=0; i<idim; i++) {
+      for (j=0; j<jdim; j++) {
+        if (ok && dptr[j+ld*i] != static_cast<data_type>(2*(j+lo[1]
+                + (i+lo[0])*dims[1]))) {
+          printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
+              wrank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+ld*i])),
+              static_cast<data_type>(2*(j+lo[1] + (i+lo[0])*dims[1])));
+          ok = 0;
+        }
+      }
+    }
+    gc.releasePtr(lo, hi);
+  }
+  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
+  if (chk==1 && rank == 0) {
+    printf("\n Third add patch test for different distributions PASSES\n");
+  } else if (chk == 0 && rank == 0) {
+    printf("\n Third add patch test for different distributions FAILS\n");
+  }
 
+#if 0
   if (rank == 0) {
     printf("\n Testing patch copy on same array\n");
   }
