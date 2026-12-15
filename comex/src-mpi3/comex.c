@@ -171,6 +171,9 @@ int get_local_rank_from_win(MPI_Win win, int world_rank, int *local_rank)
     translate_mpi_error(status,"get_local_rank_from_win:MPI_Group_translate_ranks");
     comex_error("MPI_Group_translate_ranks: Failed", status);
   }
+  /* MPI_Win_get_group returns a new group handle that the caller must free */
+  status = MPI_Group_free(&group);
+  translate_mpi_error(status,"get_local_rank_from_win:MPI_Group_free");
 
   return COMEX_SUCCESS;
 }
