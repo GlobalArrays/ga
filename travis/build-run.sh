@@ -59,6 +59,7 @@ case "$os" in
 	if [[ $( [ $xcode_v -ge 15 ] && echo 1) ]] ; then
 	    export LDFLAGS=" -ld_classic "
            #       export LDFLAGS=" -ld_classic -L /opt/homebrew/lib -lhwloc -lxml2.2 "
+           brew install coreutils
            brew reinstall hwloc || true
            if command -v pkg-config >& /dev/null ; then
                if pkg-config --exists hwloc; then
