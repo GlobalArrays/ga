@@ -471,13 +471,13 @@ void FATR nga_initialize_()
 logical FATR ga_initialize_comm_(Integer *fcomm)
 {
   _ga_initialize_f=1;
-  return wnga_initialize_comm(MPI_Comm_f2c((MPI_Fint)*fcomm));
+  return wnga_initialize_comm(MPI_Comm_f2c((MPI_Fint)(*fcomm)));
 }
 
 logical FATR nga_initialize_comm_(Integer *fcomm)
 {
   _ga_initialize_f=1;
-  return wnga_initialize_comm(MPI_Comm_f2c((MPI_Fint)*fcomm));
+  return wnga_initialize_comm(MPI_Comm_f2c((MPI_Fint)(*fcomm)));
 }
 
 void FATR ga_initialize_ltd_(Integer *limit)
