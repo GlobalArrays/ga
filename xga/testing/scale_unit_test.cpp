@@ -20,7 +20,7 @@ void scale_test()
   ga.allocate();
 
   if (rank == 0) {
-    printf(" Testing scale on whole array\n");
+    printf("\n Testing scale on whole array\n");
   }
   idx_type lo[2], hi[2], ld;
   ga.distribution(rank,lo,hi);
@@ -32,9 +32,9 @@ void scale_test()
   idx_type jdim = hi[1]-lo[1]+1;
   idx_type i, j, ii, jj;
   for (i=0; i<idim; i++) {
-    ii = i+lo[i];
+    ii = i+lo[0];
     for (j=0; j<jdim; j++) {
-      jj = j+lo[j];
+      jj = j+lo[1];
       dptr[j+jdim*i] = static_cast<data_type>(jj+ii*DIM);
     }
   }
@@ -45,9 +45,9 @@ void scale_test()
   int ok = 1;
   int chk;
   for (i=0; i<idim; i++) {
-    ii = i+lo[i];
+    ii = i+lo[0];
     for (j=0; j<jdim; j++) {
-      jj = j+lo[j];
+      jj = j+lo[1];
       if (ok && dptr[j+jdim*i] != static_cast<data_type>(2*(jj+ii*DIM))) {
         printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
             rank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+jdim*i])),
@@ -64,6 +64,50 @@ void scale_test()
   } else if (chk == 0 && rank == 0) {
     printf("\n Scale test FAILS\n");
   }
+  if (rank == 0) {
+    printf("\n Testing scale on array patch\n");
+  }
+  idx_type plo[2], phi[2];
+  plo[0] = DIM/4;
+  phi[0] = plo[0]+DIM/2;
+  plo[1] = DIM/4;
+  phi[1] = plo[0]+DIM/2;
+  ga.scalePatch(plo, phi, two);
+  bool ovrlp = true;
+  for (i=0; i<ndim; i++) {
+    if (hi[i] < plo[i] || lo[i] > phi[i]) ovrlp = false;
+  }
+  ok = 1;
+  if (ovrlp) {
+    for (i=0; i<ndim; i++) {
+      if (plo[i] > lo[i]) lo[i] = plo[i];
+      if (phi[i] < hi[i]) hi[i] = phi[i];
+    }
+    idim = hi[0]-lo[0]+1;
+    jdim = hi[1]-lo[1]+1;
+    ga.accessPtr(lo, hi, &vptr, &ld);
+    dptr = static_cast<data_type*>(vptr);
+    for (i=0; i<idim; i++) {
+      ii = i + lo[0];
+      for (j=0; j<jdim; j++) {
+        jj = j + lo[1];
+        if (ok && dptr[j+ld*i] != static_cast<data_type>(4*(jj+ii*dims[1]))) {
+          printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
+              rank,ii,jj,static_cast<int>(std::real(dptr[j+ld*i])),
+              static_cast<data_type>(4*(jj+ii*dims[1])));
+          ok = 0;
+        }
+      }
+    }
+    ga.releasePtr(lo, hi);
+  }
+  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
+  if (chk==1 && rank == 0) {
+    printf("\n Scale patch test PASSES\n");
+  } else if (chk == 0 && rank == 0) {
+    printf("\n Scale patch test FAILS\n");
+  }
+    
 }
 
 int main(int argc, char **argv)
