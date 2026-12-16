@@ -134,6 +134,7 @@ if (ENABLE_FORTRAN)
 
   ga_add_parallel_test (simple_groups      "simple_groups.F ffflush.F"      Fortran)
   ga_add_parallel_test (simple_groups_comm "simple_groups_comm.F ffflush.F" Fortran)
+  ga_add_parallel_test (comm_initf         "comm_initf.F ffflush.F"         Fortran)
 
   # Generated Tests
   function(generate_ngatests testname)

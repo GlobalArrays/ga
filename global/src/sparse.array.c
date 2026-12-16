@@ -296,8 +296,6 @@ logical sai_row_block_sort(Integer s_a, Integer lo, Integer hi)
   int64_t max_nnz;
   Integer *row_nnz;
   Integer nnz;
-  int wrank;
-  MPI_Comm_rank(MPI_COMM_WORLD,&wrank);
 
   /* set variable that distinguishes between long and ints for indices */
   if (SPA[hdl].idx_size == sizeof(int64_t)) {

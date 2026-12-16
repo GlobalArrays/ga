@@ -531,6 +531,7 @@ check_PROGRAMS += global/testing/testspd
 endif # HAVE_SCALAPACK
 if MSG_COMMS_MPI
 check_PROGRAMS += global/testing/simple_groups_comm
+check_PROGRAMS += global/testing/comm_initf
 endif
 else # !ENABLE_F77
 if HAVE_LAPACK
@@ -727,6 +728,7 @@ GLOBAL_PARALLEL_TESTS += global/testing/testspd$(EXEEXT)
 endif
 if MSG_COMMS_MPI
 GLOBAL_PARALLEL_TESTS += global/testing/simple_groups_comm$(EXEEXT)
+GLOBAL_PARALLEL_TESTS += global/testing/comm_initf$(EXEEXT)
 endif
 else
 if HAVE_LAPACK
@@ -961,6 +963,7 @@ global_testing_j_iter_SOURCES              = global/testing/j_iter.c
 #global_testing_gs_ran_SOURCES              = global/testing/gs_ran.c
 global_testing_simple_groups_SOURCES       = global/testing/simple_groups.F $(gtsrcf)
 global_testing_simple_groups_comm_SOURCES  = global/testing/simple_groups_comm.F $(gtsrcf)
+global_testing_comm_initf_SOURCES          = global/testing/comm_initf.F $(gtsrcf)
 global_testing_simple_groups_commc_SOURCES = global/testing/simple_groups_commc.c
 global_testing_sparse_SOURCES              = global/testing/sparse.F $(gtsrcf)
 global_testing_sprsmatmult_SOURCES         = global/testing/sprsmatmult.F $(gtsrcf)
