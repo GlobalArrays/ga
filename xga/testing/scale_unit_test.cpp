@@ -94,7 +94,7 @@ void scale_test()
         if (ok && dptr[j+ld*i] != static_cast<data_type>(4*(jj+ii*dims[1]))) {
           printf("p[%d] Check fails for i: %ld j: %ld actual: %d expected: %d\n",
               rank,ii,jj,static_cast<int>(std::real(dptr[j+ld*i])),
-              static_cast<data_type>(4*(jj+ii*dims[1])));
+              4*(jj+ii*dims[1]));
           ok = 0;
         }
       }

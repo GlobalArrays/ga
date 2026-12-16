@@ -666,11 +666,13 @@ private:
      * baseld[ndim-3] = ld[ndim-1] * ld[ndim-2]
      * baseld[ndim-4] = ld[ndim-1] * ld[ndim-2] * ld[ndim-3] .....
      */
-    baseld[ndim-1] = ld[ndim-1]; 
     if (ndim > 1) {
-      baseld[ndim-2] = baseld[ndim-1] *ld[ndim-2];
+      baseld[ndim-2] = ld[ndim-2]; 
     }
-    for(i=ndim-3; i>=0; i--) {
+    if (ndim > 2) {
+      baseld[ndim-3] = baseld[ndim-2] *ld[ndim-3];
+    }
+    for(i=ndim-4; i>=0; i--) {
       bvalue[i] = 0;
       bunit[i] = bunit[i+1] * (hi[i+1] - lo[i+1] + 1);
       baseld[i] = baseld[i+1] * ld[i];
@@ -679,8 +681,8 @@ private:
     /* scale local part of array */
     for(i=0; i<n1dim; i++) {
       idx = 0;
-      for(j=1; j<ndim; j++) {
-        idx += bvalue[j] * baseld[j-1];
+      for(j=ndim-2; j>=0; j--) {
+        idx += bvalue[j] * baseld[j];
         if(((i+1) % bunit[j]) == 0) bvalue[j]++;
         if(bvalue[j] > (hi[j]-lo[j])) bvalue[j] = 0;
       }
