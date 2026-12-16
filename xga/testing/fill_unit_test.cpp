@@ -11,8 +11,6 @@ void fill_test()
   XGA::Group *group = env->getWorldGroup();
   int rank = group->rank();
   int size = group->size();
-  int wrank;
-  MPI_Comm_rank(MPI_COMM_WORLD,&wrank);
   /* Create global array */
   int ndim = 2;
   idx_type dims[2];
@@ -20,6 +18,10 @@ void fill_test()
   dims[1] = DIM;
   XGA::GlobalArray<data_type> ga(group, ndim, dims);
   ga.allocate();
+
+  if (rank == 0) {
+    printf("\n Testing fill on whole array\n");
+  }
 
   idx_type lo[2], hi[2], ld;
   ga.distribution(rank,lo,hi);
@@ -45,7 +47,8 @@ void fill_test()
     for (j=0; j<jdim; j++) {
       if (dptr[j+jdim*i] != two) {
         printf("p[%d] Check fails for i: %d j: %d actual: %f expected: %f\n",
-            wrank,i+lo[0],j+lo[1],dptr[j+jdim*i],two);
+            rank,i+lo[0],j+lo[1],
+            static_cast<float>(std::real(dptr[j+jdim*i])),two);
         ok = 0;
       }
     }

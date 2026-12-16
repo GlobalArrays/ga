@@ -1358,8 +1358,8 @@ void p_GA::scale(void *value)
       break;
     case XGA_FLOAT:
       {
-        float *fptr = static_cast<float*>(ptr[me]);
-        float fval = *static_cast<float*>(value);
+        float *fptr = reinterpret_cast<float*>(ptr[me]);
+        float fval = *reinterpret_cast<float*>(value);
         for (i=0; i<nelems; i++) {
           fptr[i] *= fval;
         }
@@ -1417,6 +1417,7 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
 
   this->localInit();
   while (nextLocalBlock(loA,hiA,&src_data_ptr,ld)) {
+    printf("p[%d] (scalePatch) Got to 1\n",p_group->rank());
     int64_t offset, j, jtmp, chk;
     int64_t loS[MAXDIM];
     /* loA is changed by patch_intersect, so
@@ -1430,12 +1431,14 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
     if (patch_intersect(lo, hi, loA, hiA, ndim)) {
       /* Check for partial overlap */
       bool chk = true;
+    printf("p[%d] (scalePatch) Got to 2\n",p_group->rank());
       for (j=0; j<ndim; j++) {
         if (loS[j] < loA[j]) {
           chk=false;
           break;
         }
       }
+    printf("p[%d] (scalePatch) Got to 3\n",p_group->rank());
       if (!chk) {
         /* Evaluate additional offset for pointer */
         jtmp = 1;
@@ -1444,6 +1447,7 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
           jtmp *= ld[j];
           offset += (loA[j]-loS[j])*jtmp;
         }
+    printf("p[%d] (scalePatch) Got to 4\n",p_group->rank());
 #define SET_OFFSET_M(_type, _ptr, _offset)                          \
 {                                                                   \
   _ptr = reinterpret_cast<char*>(reinterpret_cast<_type*>(_ptr)     \
@@ -1451,7 +1455,9 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
 }
         switch (type){
           case XGA_INT:
+    printf("p[%d] (scalePatch) Got to 5\n",p_group->rank());
             SET_OFFSET_M(int,src_data_ptr,offset);
+    printf("p[%d] (scalePatch) Got to 6\n",p_group->rank());
             break;
           case XGA_DCOMPLEX:
             SET_OFFSET_M(std::complex<double>,src_data_ptr,offset);
@@ -1480,7 +1486,9 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
       void *src_ptr = reinterpret_cast<void*>(src_data_ptr);
       switch (type){
         case XGA_INT:
+    printf("p[%d] (scalePatch) Got to 7\n",p_group->rank());
           scale_patch_values<int>(value, loA, hiA, ld, src_ptr);
+    printf("p[%d] (scalePatch) Got to 8\n",p_group->rank());
           break;
         case XGA_DCOMPLEX:
           scale_patch_values<std::complex<double> >(value, loA, hiA, ld,
@@ -1505,6 +1513,7 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
         default: p_env->error(" (scalePatch) wrong data type ",type);
       }
     }
+    printf("p[%d] (scalePatch) Got to 9\n",p_group->rank());
   }
 }
 

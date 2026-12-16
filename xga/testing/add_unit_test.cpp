@@ -4,7 +4,7 @@
 #include <iostream>
 
 #include "test_utilities.hpp"
-#define DIM 4 // 2048
+#define DIM 2048
 #define DIM3 3
 #define BLOCKDIM 2
 template<typename idx_type, typename data_type>
