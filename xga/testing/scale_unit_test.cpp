@@ -71,7 +71,7 @@ void scale_test()
   plo[0] = DIM/4;
   phi[0] = plo[0]+DIM/2;
   plo[1] = DIM/4;
-  phi[1] = plo[0]+DIM/2;
+  phi[1] = plo[1]+DIM/2;
   ga.scalePatch(plo, phi, two);
   bool ovrlp = true;
   for (i=0; i<ndim; i++) {

@@ -1418,7 +1418,7 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
   this->localInit();
   while (nextLocalBlock(loA,hiA,&src_data_ptr,ld)) {
     printf("p[%d] (scalePatch) Got to 1\n",p_group->rank());
-    int64_t offset, j, jtmp, chk;
+    int64_t offset, j, jtmp;
     int64_t loS[MAXDIM];
     /* loA is changed by patch_intersect, so
        save a copy */
