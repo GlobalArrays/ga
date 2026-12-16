@@ -468,16 +468,16 @@ void FATR nga_initialize_()
   wnga_initialize();
 }
 
-logical FATR ga_initialize_comm_(MPI_Comm comm)
+logical FATR ga_initialize_comm_(Integer *fcomm)
 {
   _ga_initialize_f=1;
-  return wnga_initialize_comm(comm);
+  return wnga_initialize_comm(MPI_Comm_f2c((MPI_Fint)(*fcomm)));
 }
 
-logical FATR nga_initialize_comm_(MPI_Comm comm)
+logical FATR nga_initialize_comm_(Integer *fcomm)
 {
   _ga_initialize_f=1;
-  return wnga_initialize_comm(comm);
+  return wnga_initialize_comm(MPI_Comm_f2c((MPI_Fint)(*fcomm)));
 }
 
 void FATR ga_initialize_ltd_(Integer *limit)
