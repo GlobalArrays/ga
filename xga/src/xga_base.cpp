@@ -1379,7 +1379,7 @@ void p_GA::scale(void *value)
         std::complex<float> *cptr = static_cast<std::complex<float>*>(ptr[me]);
         std::complex<float> cval = *static_cast<std::complex<float>*>(value);
         for (i=0; i<nelems; i++) {
-          cptr[i] = cval;
+          cptr[i] *= cval;
         }
       }
       break;
@@ -1388,7 +1388,7 @@ void p_GA::scale(void *value)
         std::complex<double> *zptr = static_cast<std::complex<double>*>(ptr[me]);
         std::complex<double> zval = *static_cast<std::complex<double>*>(value);
         for (i=0; i<nelems; i++) {
-          zptr[i] = zval;
+          zptr[i] *= zval;
         }
       }
       break;
