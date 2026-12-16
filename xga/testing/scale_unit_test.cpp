@@ -49,7 +49,7 @@ void scale_test()
     for (j=0; j<jdim; j++) {
       jj = j+lo[1];
       if (ok && dptr[j+jdim*i] != static_cast<data_type>(2*(jj+ii*DIM))) {
-        printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
+        printf("p[%d] Check fails for i: %ld j: %ld actual: %d expected: %d\n",
             rank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+jdim*i])),
             2*(jj+ii*DIM));
         ok = 0;
@@ -92,7 +92,7 @@ void scale_test()
       for (j=0; j<jdim; j++) {
         jj = j + lo[1];
         if (ok && dptr[j+ld*i] != static_cast<data_type>(4*(jj+ii*dims[1]))) {
-          printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
+          printf("p[%d] Check fails for i: %ld j: %ld actual: %d expected: %d\n",
               rank,ii,jj,static_cast<int>(std::real(dptr[j+ld*i])),
               static_cast<data_type>(4*(jj+ii*dims[1])));
           ok = 0;
