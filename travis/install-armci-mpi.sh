@@ -6,8 +6,10 @@ set -x
 TRAVIS_ROOT="$1"
 os=`uname`
 if [ "x$os" = "xDarwin" ] ; then
-    brew install libtool
+    brew install libtool autoconf m4 automake
     which libtool
+    which autoreconf
+    which aclocal
 fi
 case "$MPI_IMPL" in
     mpich)
