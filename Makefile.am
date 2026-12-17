@@ -1692,6 +1692,70 @@ libga_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) \
 endif
 
 ##############################################################################
+# examples/armci
+#
+# Examples of the ARMCI API.  They are built only against ComEx
+# (comex/src-armci), not against an external ARMCI (--with-armci).
+# They are compiled by 'make checkprogs' and 'make check' but are not part
+# of TESTS; run them explicitly with 'make check-armci'.
+#
+ARMCI_SERIAL_TESTS =
+ARMCI_SERIAL_TESTS_XFAIL =
+ARMCI_PARALLEL_TESTS =
+ARMCI_PARALLEL_TESTS_XFAIL =
+ARMCI_TESTS = $(ARMCI_SERIAL_TESTS) $(ARMCI_PARALLEL_TESTS)
+ARMCI_TESTS_XFAIL = $(ARMCI_SERIAL_TESTS_XFAIL) $(ARMCI_PARALLEL_TESTS_XFAIL)
+
+if ARMCI_NETWORK_ARMCI
+else
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_blocking/lu
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_blocking/lu-b-bc
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_blocking/lu-block
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_get
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_put
+check_PROGRAMS += examples/armci/features/non-blocking/overlap/overlap
+check_PROGRAMS += examples/armci/features/non-blocking/simple/simple
+
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_blocking/lu$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_blocking/lu-b-bc$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_blocking/lu-block$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_get$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_put$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/features/non-blocking/overlap/overlap$(EXEEXT) # needs even NPROCS
+ARMCI_PARALLEL_TESTS += examples/armci/features/non-blocking/simple/simple$(EXEEXT)
+
+examples_armci_benchmarks_lu_armci_blocking_lu_SOURCES = \
+examples/armci/benchmarks/lu/armci_blocking/lu.c         \
+examples/armci/benchmarks/lu/armci_blocking/timing.c
+
+examples_armci_benchmarks_lu_armci_blocking_lu_block_SOURCES = \
+examples/armci/benchmarks/lu/armci_blocking/lu-block.c         \
+examples/armci/benchmarks/lu/armci_blocking/timing.c
+
+examples_armci_benchmarks_lu_armci_blocking_lu_b_bc_SOURCES = \
+examples/armci/benchmarks/lu/armci_blocking/lu-b-bc.c         \
+examples/armci/benchmarks/lu/armci_blocking/timing.c
+
+examples_armci_benchmarks_lu_armci_nonblocking_lu_nb_put_SOURCES = \
+examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_put.c         \
+examples/armci/benchmarks/lu/armci_nonblocking/timing.c
+
+examples_armci_benchmarks_lu_armci_nonblocking_lu_nb_get_SOURCES = \
+examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_get.c         \
+examples/armci/benchmarks/lu/armci_nonblocking/timing.c
+
+examples_armci_features_non_blocking_overlap_overlap_SOURCES = \
+examples/armci/features/non-blocking/overlap/overlap.c
+
+examples_armci_features_non_blocking_simple_simple_SOURCES = \
+examples/armci/features/non-blocking/simple/simple.c
+endif
+
+EXTRA_DIST += examples/armci/README
+EXTRA_DIST += examples/armci/benchmarks/lu/README
+EXTRA_DIST += examples/armci/features/non-blocking/README
+
+##############################################################################
 # the end
 #
 .PHONY: checkprogs checkprogs-recursive checkprogs-am
@@ -1824,6 +1888,10 @@ check-ma: $(all-am) $(check_LTLIBRARIES) $(MA_TESTS) $(MAYBE_PFILES)
 .PHONY: check-global
 check-global: $(all-am) $(check_LTLIBRARIES) $(GLOBAL_TESTS) $(MAYBE_PFILES)
 	$(MAKE) $(AM_MAKEFLAGS) TESTS="$(GLOBAL_TESTS)" XFAIL_TESTS="$(GLOBAL_TESTS_XFAIL)" check-TESTS
+
+.PHONY: check-armci
+check-armci: $(all-am) $(check_LTLIBRARIES) $(ARMCI_TESTS) $(MAYBE_PFILES)
+	$(MAKE) $(AM_MAKEFLAGS) TESTS="$(ARMCI_TESTS)" XFAIL_TESTS="$(ARMCI_TESTS_XFAIL)" check-TESTS
 
 .PHONY: check-pario
 check-pario: $(all-am) $(check_LTLIBRARIES) $(PARIO_TESTS) $(MAYBE_PFILES)
