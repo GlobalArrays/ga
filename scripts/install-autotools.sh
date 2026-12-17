@@ -153,10 +153,10 @@ else
     cp ${TOP}/bin/config.sub ./build-aux/config.sub
 # patch for ifx -loopopt=0 issue
     # patch for ifort libclang_rt.osx.a https://github.com/nwchemgit/nwchem/issues/171
-    if [ -f  ${TOP}/../travis/ifort_ldflags.patch ] ; then
-	cp ${TOP}/../travis/ifort_ldflags.patch .
+    if [ -f  ${TOP}/../scripts/ifort_ldflags.patch ] ; then
+	cp ${TOP}/../scripts/ifort_ldflags.patch .
     else
-	${download} ifort_ldflags.patch https://raw.githubusercontent.com/GlobalArrays/ga/master/travis/ifort_ldflags.patch
+	${download} ifort_ldflags.patch https://raw.githubusercontent.com/GlobalArrays/ga/master/scripts/ifort_ldflags.patch
     fi
     patch -p1 <  ifort_ldflags.patch
     ./configure CFLAGS="-O2 -std=gnu17" --prefix=${TOP} && make -j ${MAKE_JNUM} && make install

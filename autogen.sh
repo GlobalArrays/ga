@@ -11,7 +11,7 @@ fi
 
 # This is where updated Autotools will be for Linux.
 # We force the use of specific Autotools versions.
-sh ./travis/install-autotools.sh "$AUTOTOOLS_DIR"
+sh ./scripts/install-autotools.sh "$AUTOTOOLS_DIR"
 
 export PATH="${AUTOTOOLS_DIR}/bin":$PATH
 export M4="${AUTOTOOLS_DIR}/bin/m4"
