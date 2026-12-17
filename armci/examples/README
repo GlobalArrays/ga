@@ -1,0 +1,30 @@
+ARMCI EXAMPLES
+~~~~~~~~~~~~~~
+
+Introduction
+============
+
+These are example programs written against the ARMCI API.  In Global Arrays
+the ARMCI API is provided by ComEx (comex/src-armci), and the examples are
+built only when GA uses ComEx; they are not built when GA is configured with
+an external ARMCI library (--with-armci).
+
+The benchmarks directory has many ARMCI benchmarks.
+
+The features directory has examples and notes on the non-blocking feature.
+
+Compiling
+=========
+
+The examples are built by the top-level Makefile after a successful
+"configure" run.  Run "make checkprogs" to build all test and example
+programs, including these.
+
+Execution
+=========
+
+The examples are not part of "make check".  Run "make check-armci" from the
+top level to run them.
+
+Any example that expects an input also has a README in its directory
+explaining how to use it.
