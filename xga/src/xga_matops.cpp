@@ -386,7 +386,6 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
     if(comp_patch(bndim, loB, hiB, cndim, loC, hiC) &&
        comp_patch(bndim, blo, bhi, cndim, clo, chi)) compatible_b = 1;
     else compatible_b = 0;
-    /* pnga_gop(pnga_type_f2c(MT_F_INT), &compatible_b, 1, "*"); */
     p_group->prod<int64_t>(&compatible_b, 1);
     if (compatible_a && compatible_b) {
       if(andim > bndim) cndim = bndim;
@@ -571,10 +570,8 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
       }
     } else if (!compatible_a && !compatible_b) {
       /* there is no match between any of the global arrays */
-      printf("p[%d] (addPatch) Got to 1\n",p_group->rank());
       g_B = this->duplicate();
       g_b->copyPatch(notrans, blo, bhi, g_B, clo, chi);
-      printf("p[%d] (addPatch) Got to 2\n",p_group->rank());
       bndim = cndim;
       B_created = 1;
       if(andim > bndim) cndim = bndim;
@@ -582,10 +579,7 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
       cndim = bndim;
       g_a->copyPatch(notrans, alo, ahi, this, clo, chi);
       p_env->sync(p_group);
-      printf("p[%d] (addPatch) Got to 3 clo[0]: %ld chi[0]: %ld clo[1]: %ld chi[1]: %ld\n",
-          p_group->rank(),clo[0],chi[0],clo[1],chi[1]);
       this->scalePatch(clo, chi, alpha);
-      printf("p[%d] (addPatch) Got to 4\n",p_group->rank());
       p_env->sync(p_group);
 
       /*  determine subsets of my patches to access  */
@@ -606,9 +600,7 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
                 B_ptr, C_ptr);
             break;
           case XGA_INT:
-      printf("p[%d] (addPatch) Got to 5\n",p_group->rank());
             acc_patch_values<int>(beta, loC, hiC, ldC, B_ptr, C_ptr);
-      printf("p[%d] (addPatch) Got to 6\n",p_group->rank());
             break;
           case XGA_FLOAT:
             acc_patch_values<float>(beta, loC, hiC, ldC, B_ptr, C_ptr);
@@ -625,7 +617,6 @@ void p_GA::addPatch(void* alpha, p_GA *g_a,
         /* release access to the data */
         g_B->releasePtr(loC, hiC); 
         this->releaseUpdatePtr(loC, hiC); 
-      printf("p[%d] (addPatch) Got to 7\n",p_group->rank());
       }
     }
   } else {

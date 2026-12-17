@@ -1411,13 +1411,25 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
   int num_blocks, nproc;
   int me= p_group->rank();
 
+          printf("p[%d] (scalePatch) Got to 1\n",p_group->rank());
   type = this->p_datatype;
   ndim = this->p_ndim;
   num_blocks = this->block_total;
 
+  int i;
+  for(i=0; i<ndim; i++)
+    if(lo[i] < 0 || hi[i] >= this->p_dims[i])
+      p_env->error("(scalePatch) indices out of range ", 0);
+  for (i=0; i<ndim; i++)
+    if (lo[i]>hi[i])
+      p_env->error("(scalePatch) invalid patch specified ",0);
+          printf("p[%d] (scalePatch) Got to 2\n",p_group->rank());
+
+
   this->localInit();
+          printf("p[%d] (scalePatch) Got to 3\n",p_group->rank());
   while (nextLocalBlock(loA,hiA,&src_data_ptr,ld)) {
-    printf("p[%d] (scalePatch) Got to 1\n",p_group->rank());
+          printf("p[%d] (scalePatch) Got to 4\n",p_group->rank());
     int64_t offset, j, jtmp;
     int64_t loS[MAXDIM];
     /* loA is changed by patch_intersect, so
@@ -1429,16 +1441,16 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
     /*  determine subset of my local patch to access  */
     /*  Output is in loA and hiA */
     if (patch_intersect(lo, hi, loA, hiA, ndim)) {
+          printf("p[%d] (scalePatch) Got to 5\n",p_group->rank());
       /* Check for partial overlap */
       bool chk = true;
-    printf("p[%d] (scalePatch) Got to 2\n",p_group->rank());
       for (j=0; j<ndim; j++) {
         if (loS[j] < loA[j]) {
           chk=false;
           break;
         }
       }
-    printf("p[%d] (scalePatch) Got to 3\n",p_group->rank());
+          printf("p[%d] (scalePatch) Got to 6\n",p_group->rank());
       if (!chk) {
         /* Evaluate additional offset for pointer */
         jtmp = 1;
@@ -1447,7 +1459,7 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
           jtmp *= ld[j];
           offset += (loA[j]-loS[j])*jtmp;
         }
-    printf("p[%d] (scalePatch) Got to 4\n",p_group->rank());
+          printf("p[%d] (scalePatch) Got to 7\n",p_group->rank());
 #define SET_OFFSET_M(_type, _ptr, _offset)                          \
 {                                                                   \
   _ptr = reinterpret_cast<char*>(reinterpret_cast<_type*>(_ptr)     \
@@ -1455,9 +1467,7 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
 }
         switch (type){
           case XGA_INT:
-    printf("p[%d] (scalePatch) Got to 5\n",p_group->rank());
             SET_OFFSET_M(int,src_data_ptr,offset);
-    printf("p[%d] (scalePatch) Got to 6\n",p_group->rank());
             break;
           case XGA_DCOMPLEX:
             SET_OFFSET_M(std::complex<double>,src_data_ptr,offset);
@@ -1480,15 +1490,16 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
           default: p_env->error(" (scalePatch) wrong data type ",type);
         }
       }
+          printf("p[%d] (scalePatch) Got to 8\n",p_group->rank());
 #undef SET_OFFSET_M
 
       /* scale all values in patch by value */
       void *src_ptr = reinterpret_cast<void*>(src_data_ptr);
       switch (type){
         case XGA_INT:
-    printf("p[%d] (scalePatch) Got to 7\n",p_group->rank());
+          printf("p[%d] (scalePatch) Got to 9\n",p_group->rank());
           scale_patch_values<int>(value, loA, hiA, ld, src_ptr);
-    printf("p[%d] (scalePatch) Got to 8\n",p_group->rank());
+          printf("p[%d] (scalePatch) Got to 10\n",p_group->rank());
           break;
         case XGA_DCOMPLEX:
           scale_patch_values<std::complex<double> >(value, loA, hiA, ld,
@@ -1513,7 +1524,6 @@ void p_GA::scalePatch(int64_t *lo, int64_t *hi, void *value)
         default: p_env->error(" (scalePatch) wrong data type ",type);
       }
     }
-    printf("p[%d] (scalePatch) Got to 9\n",p_group->rank());
   }
 }
 
