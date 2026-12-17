@@ -1692,7 +1692,7 @@ libga_la_LINK = $(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) \
 endif
 
 ##############################################################################
-# armci/examples
+# examples/armci
 #
 # Examples of the ARMCI API.  They are built only against ComEx
 # (comex/src-armci), not against an external ARMCI (--with-armci).
@@ -1708,52 +1708,52 @@ ARMCI_TESTS_XFAIL = $(ARMCI_SERIAL_TESTS_XFAIL) $(ARMCI_PARALLEL_TESTS_XFAIL)
 
 if ARMCI_NETWORK_ARMCI
 else
-check_PROGRAMS += armci/examples/benchmarks/lu/armci_blocking/lu
-check_PROGRAMS += armci/examples/benchmarks/lu/armci_blocking/lu-b-bc
-check_PROGRAMS += armci/examples/benchmarks/lu/armci_blocking/lu-block
-check_PROGRAMS += armci/examples/benchmarks/lu/armci_nonblocking/lu_nb_get
-check_PROGRAMS += armci/examples/benchmarks/lu/armci_nonblocking/lu_nb_put
-check_PROGRAMS += armci/examples/features/non-blocking/overlap/overlap
-check_PROGRAMS += armci/examples/features/non-blocking/simple/simple
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_blocking/lu
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_blocking/lu-b-bc
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_blocking/lu-block
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_get
+check_PROGRAMS += examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_put
+check_PROGRAMS += examples/armci/features/non-blocking/overlap/overlap
+check_PROGRAMS += examples/armci/features/non-blocking/simple/simple
 
-ARMCI_PARALLEL_TESTS += armci/examples/benchmarks/lu/armci_blocking/lu$(EXEEXT)
-ARMCI_PARALLEL_TESTS += armci/examples/benchmarks/lu/armci_blocking/lu-b-bc$(EXEEXT)
-ARMCI_PARALLEL_TESTS += armci/examples/benchmarks/lu/armci_blocking/lu-block$(EXEEXT)
-ARMCI_PARALLEL_TESTS += armci/examples/benchmarks/lu/armci_nonblocking/lu_nb_get$(EXEEXT)
-ARMCI_PARALLEL_TESTS += armci/examples/benchmarks/lu/armci_nonblocking/lu_nb_put$(EXEEXT)
-ARMCI_PARALLEL_TESTS += armci/examples/features/non-blocking/overlap/overlap$(EXEEXT) # needs even NPROCS
-ARMCI_PARALLEL_TESTS += armci/examples/features/non-blocking/simple/simple$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_blocking/lu$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_blocking/lu-b-bc$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_blocking/lu-block$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_get$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_put$(EXEEXT)
+ARMCI_PARALLEL_TESTS += examples/armci/features/non-blocking/overlap/overlap$(EXEEXT) # needs even NPROCS
+ARMCI_PARALLEL_TESTS += examples/armci/features/non-blocking/simple/simple$(EXEEXT)
 
-armci_examples_benchmarks_lu_armci_blocking_lu_SOURCES = \
-armci/examples/benchmarks/lu/armci_blocking/lu.c         \
-armci/examples/benchmarks/lu/armci_blocking/timing.c
+examples_armci_benchmarks_lu_armci_blocking_lu_SOURCES = \
+examples/armci/benchmarks/lu/armci_blocking/lu.c         \
+examples/armci/benchmarks/lu/armci_blocking/timing.c
 
-armci_examples_benchmarks_lu_armci_blocking_lu_block_SOURCES = \
-armci/examples/benchmarks/lu/armci_blocking/lu-block.c         \
-armci/examples/benchmarks/lu/armci_blocking/timing.c
+examples_armci_benchmarks_lu_armci_blocking_lu_block_SOURCES = \
+examples/armci/benchmarks/lu/armci_blocking/lu-block.c         \
+examples/armci/benchmarks/lu/armci_blocking/timing.c
 
-armci_examples_benchmarks_lu_armci_blocking_lu_b_bc_SOURCES = \
-armci/examples/benchmarks/lu/armci_blocking/lu-b-bc.c         \
-armci/examples/benchmarks/lu/armci_blocking/timing.c
+examples_armci_benchmarks_lu_armci_blocking_lu_b_bc_SOURCES = \
+examples/armci/benchmarks/lu/armci_blocking/lu-b-bc.c         \
+examples/armci/benchmarks/lu/armci_blocking/timing.c
 
-armci_examples_benchmarks_lu_armci_nonblocking_lu_nb_put_SOURCES = \
-armci/examples/benchmarks/lu/armci_nonblocking/lu_nb_put.c         \
-armci/examples/benchmarks/lu/armci_nonblocking/timing.c
+examples_armci_benchmarks_lu_armci_nonblocking_lu_nb_put_SOURCES = \
+examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_put.c         \
+examples/armci/benchmarks/lu/armci_nonblocking/timing.c
 
-armci_examples_benchmarks_lu_armci_nonblocking_lu_nb_get_SOURCES = \
-armci/examples/benchmarks/lu/armci_nonblocking/lu_nb_get.c         \
-armci/examples/benchmarks/lu/armci_nonblocking/timing.c
+examples_armci_benchmarks_lu_armci_nonblocking_lu_nb_get_SOURCES = \
+examples/armci/benchmarks/lu/armci_nonblocking/lu_nb_get.c         \
+examples/armci/benchmarks/lu/armci_nonblocking/timing.c
 
-armci_examples_features_non_blocking_overlap_overlap_SOURCES = \
-armci/examples/features/non-blocking/overlap/overlap.c
+examples_armci_features_non_blocking_overlap_overlap_SOURCES = \
+examples/armci/features/non-blocking/overlap/overlap.c
 
-armci_examples_features_non_blocking_simple_simple_SOURCES = \
-armci/examples/features/non-blocking/simple/simple.c
+examples_armci_features_non_blocking_simple_simple_SOURCES = \
+examples/armci/features/non-blocking/simple/simple.c
 endif
 
-EXTRA_DIST += armci/examples/README
-EXTRA_DIST += armci/examples/benchmarks/lu/README
-EXTRA_DIST += armci/examples/features/non-blocking/README
+EXTRA_DIST += examples/armci/README
+EXTRA_DIST += examples/armci/benchmarks/lu/README
+EXTRA_DIST += examples/armci/features/non-blocking/README
 
 ##############################################################################
 # the end
