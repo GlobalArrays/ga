@@ -83,6 +83,7 @@ int main(int argc, char *argv[])
   double **ptr_loc;
   
   armci_msg_init(&argc,&argv);
+  ARMCI_Init();
   nproc = armci_msg_nproc();
   me = armci_msg_me();
     
@@ -95,6 +96,7 @@ int main(int argc, char *argv[])
       printf("Usage: LU, or \n");
       printf("       LU -nMATRIXSIZE -bBLOCKSIZE -pNPROC\n");
       armci_msg_barrier();
+      ARMCI_Finalize();
       armci_msg_finalize();
       exit(0);
     }            
@@ -137,6 +139,7 @@ int main(int argc, char *argv[])
     }
   }
   armci_msg_barrier();
+  ARMCI_Finalize();
   armci_msg_finalize();
   exit(0);
 #endif
@@ -158,8 +161,6 @@ int main(int argc, char *argv[])
     }
   }
     
-  /* initialize ARMCI */
-  ARMCI_Init();
   ptr = (void **)ARMCI_Malloc_local(nproc * sizeof(void *));
   ARMCI_Malloc(ptr, proc_bytes);
   

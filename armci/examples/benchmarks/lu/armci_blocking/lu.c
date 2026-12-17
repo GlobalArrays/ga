@@ -78,6 +78,7 @@ int main(int argc, char *argv[])
     double **ptr_loc;
     
     armci_msg_init(&argc,&argv);
+    ARMCI_Init();
     nproc = armci_msg_nproc();
     me = armci_msg_me();
     
@@ -90,6 +91,7 @@ int main(int argc, char *argv[])
                 printf("Usage: LU, or \n");
         printf("       LU -nMATRIXSIZE -bBLOCKSIZE -pNPROC\n");
                 armci_msg_barrier();
+                ARMCI_Finalize();
                 armci_msg_finalize();
                 exit(0);
             }            
@@ -130,6 +132,7 @@ int main(int argc, char *argv[])
             printf("\n");
         }
     armci_msg_barrier();
+    ARMCI_Finalize();
     armci_msg_finalize();
     exit(0);
 #endif
@@ -160,8 +163,6 @@ int main(int argc, char *argv[])
     MPI_Barrier(MPI_COMM_WORLD);
     
 #else
-    /* initialize ARMCI */
-    ARMCI_Init();
     ARMCI_Malloc(ptr, proc_bytes);
 #endif
     
@@ -232,8 +233,8 @@ int main(int argc, char *argv[])
     MPI_Free_mem(ptr[me]);
 #else
     ARMCI_Free(ptr[me]);
-    ARMCI_Finalize();
 #endif
+    ARMCI_Finalize();
     armci_msg_finalize();
 
     return 0;

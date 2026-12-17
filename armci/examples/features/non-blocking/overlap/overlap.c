@@ -42,7 +42,7 @@ typedef int t_elem; /* type of an array element */
 #define SIZE_ELEM   sizeof(t_elem)
 
 
-#define STRIDE_OFF  (SIZE_ELEM * 4 - 1)
+#define STRIDE_OFF  (SIZE_ELEM * 4)
 
 #define MIN_MSG_SIZE    8
 #define MAX_MSG_SIZE    (1024 * 1024)
@@ -50,7 +50,7 @@ typedef int t_elem; /* type of an array element */
 
 int armci_error_code;
 #define ARMCI_ASSERT(error_code) if ((armci_error_code = error_code)) {   \
-        fprintf(stderr, "ARMCI error %d\n", armci_error_code);pause();         \
+        fprintf(stderr, "ARMCI error %d\n", armci_error_code);                  \
         ARMCI_Cleanup(); MPI_Abort(MPI_COMM_WORLD, armci_error_code); }
 
 #define FIX_TIME(t) if (t < 0.0) t = 0.0;
@@ -228,7 +228,7 @@ double * benchmark(int op, int msg_size, int size2)
 
             for (i = 0; i < size2; i++)
                 for (j = 0; j < (msg_size / ((int)SIZE_ELEM)); j++) {
-                    l = stride_dist * i + SIZE_ELEM * i;
+                    l = stride_dist * i + SIZE_ELEM * j;
                     *(int *)((char *)array_ptrs[rank] + l) = rand();
                 }
             break;
@@ -610,13 +610,14 @@ int main (int argc, char *argv[])
     double step_log = (to_log - from_log) / (MSG_COUNT - 1);
 
     armci_msg_init(&argc, &argv);
-    rank = armci_msg_me();
-    size = armci_msg_nproc();
-    assert((size & 1) ^ 1); /* works with even number of processors only */
     log_debug("Message passing initialized\n");
 
     ARMCI_ASSERT(ARMCI_Init());
     log_debug("ARMCI initialized\n");
+
+    rank = armci_msg_me();
+    size = armci_msg_nproc();
+    assert((size & 1) ^ 1); /* works with even number of processors only */
 
     if (!rank) start_logging(argv[0]);
 
@@ -646,7 +647,7 @@ int main (int argc, char *argv[])
 
     /* inialize PRNG, use seed generated on processor 0 for uniform sequence */
     time_seed = time(NULL);
-    MPI_Bcast(&time_seed, 1, MPI_INT, 0, MPI_COMM_WORLD);
+    armci_msg_brdcst(&time_seed, sizeof(time_seed), 0);
     srand(time_seed); rand();
     log_debug("seed: %d\n", time_seed);
 
@@ -667,8 +668,9 @@ int main (int argc, char *argv[])
         p_srcs[pos] = i;
     }
 
-    for (i = 0, j = 0; i < HALFSIZE; i++)
-        j += sprintf(buf + j, " %d->%d", p_srcs[i], p_dsts[i]);
+    for (i = 0, j = 0; i < HALFSIZE && j < (int)sizeof(buf); i++)
+        j += snprintf(buf + j, sizeof(buf) - j, " %d->%d",
+                p_srcs[i], p_dsts[i]);
     log_debug("random pairs:%s\n", buf);
 
     /* time interations: 1 thru ITERS */
@@ -708,9 +710,12 @@ int main (int argc, char *argv[])
                             100.0 * stats[OVERLAP] / stats[TOTAL]);
                     break;
             }
-            MPI_Gather(stats, STATS_COUNT, MPI_DOUBLE,
-                        stats_all + i * OPS_OFF + j * MSG_OFF,
-                        STATS_COUNT, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+            /* gather stats from all ranks: each fills its own slot */
+            k = i * OPS_OFF + j * MSG_OFF;
+            memset(stats_all + k, 0, MSG_OFF * sizeof(double));
+            memcpy(stats_all + k + rank * STATS_COUNT, stats,
+                    STATS_COUNT * sizeof(double));
+            armci_msg_dgop(stats_all + k, MSG_OFF, "+");
         }
 
     if (!rank)

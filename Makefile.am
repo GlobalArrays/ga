@@ -1721,7 +1721,7 @@ ARMCI_PARALLEL_TESTS += armci/examples/benchmarks/lu/armci_blocking/lu-b-bc$(EXE
 ARMCI_PARALLEL_TESTS += armci/examples/benchmarks/lu/armci_blocking/lu-block$(EXEEXT)
 ARMCI_PARALLEL_TESTS += armci/examples/benchmarks/lu/armci_nonblocking/lu_nb_get$(EXEEXT)
 ARMCI_PARALLEL_TESTS += armci/examples/benchmarks/lu/armci_nonblocking/lu_nb_put$(EXEEXT)
-#ARMCI_PARALLEL_TESTS += armci/examples/features/non-blocking/overlap/overlap$(EXEEXT) # needs bug fixes
+ARMCI_PARALLEL_TESTS += armci/examples/features/non-blocking/overlap/overlap$(EXEEXT) # needs even NPROCS
 ARMCI_PARALLEL_TESTS += armci/examples/features/non-blocking/simple/simple$(EXEEXT)
 
 armci_examples_benchmarks_lu_armci_blocking_lu_SOURCES = \

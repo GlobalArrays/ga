@@ -25,15 +25,17 @@ int i;
 double **myptrs;
 double t0,t1,tnbget=0,tnbwait=0,t2=0;
     armci_msg_init(&argc,&argv);
+    ARMCI_Init();
     nprocs = armci_msg_nproc();
     if (nprocs==1)
     {
         fprintf(stderr,"You must use more than 1 process for this test.  Exiting gently.");
+        ARMCI_Finalize();
+        armci_msg_finalize();
         return 0;
     }
     me = armci_msg_me();
     myptrs = (double **)malloc(sizeof(double *)*nprocs);
-    ARMCI_Init();
     ARMCI_Malloc((void **)myptrs,LOOP*sizeof(double)); 
     armci_msg_barrier();
     if(me==0){
