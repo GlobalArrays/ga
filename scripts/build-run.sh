@@ -105,12 +105,6 @@ esac
     FC="$FORTRAN_COMPILER" cmake -DMPIEXEC_MAX_NUMPROCS=5 -DGA_RUNTIME="$ga_rt" ../
 else
 case "x$PORT" in
-    xofi)
-        ./configure --with-ofi=$CI_ROOT/libfabric
-        if [[ "$os" = "Darwin" ]] ; then
-            export COMEX_OFI_LIBRARY=$CI_ROOT/libfabric/lib/libfabric.dylib
-        fi
-        ;;
     xarmci)
         ./configure --with-armci=$CI_ROOT/external-armci CFLAGS="${CFLAGS} -pthread " LIBS=-lpthread
         ;;

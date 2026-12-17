@@ -7,8 +7,9 @@ build itself (for build-time and installed helpers, see [tools](../tools)).
 
 - `install-autotools.sh`: installs the autoconf, automake and libtool versions
   GA requires. [autogen.sh](../autogen.sh) also runs it.
-- `install-mpi.sh`, `install-libfabric.sh`, `install-armci-mpi.sh`,
-  `install-sicm.sh`, `install-intel.sh`: install build dependencies for CI.
+- `install-mpi.sh`, `install-armci-mpi.sh`, `install-sicm.sh`,
+  `install-intel.sh`: install build dependencies for CI.
+- `install-libfabric.sh`: installs libfabric for the OFI port (`--with-ofi`).
 - `build-run.sh`: configures and builds GA (autotools or CMake) and runs the
   CI tests.
 - `*.patch`, `fix_xcodebuild.sh`: fixes CI applies to tools or test sources.
