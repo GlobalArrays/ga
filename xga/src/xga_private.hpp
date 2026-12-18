@@ -656,7 +656,6 @@ private:
     /* number of n-element of the first dimension */
     n1dim = 1; for(i=ndim-2; i>=0; i--) n1dim *= (hi[i] - lo[i] + 1);
 
-    printf("p[%d] (scale_patch_values) Got to 1\n",p_group->rank());
     bvalue[ndim-1] = 0;
     bunit[ndim-1] = 1;
     if (ndim > 1) {
@@ -673,28 +672,24 @@ private:
     if (ndim > 2) {
       baseld[ndim-3] = baseld[ndim-2] *ld[ndim-3];
     }
-    for(i=ndim-4; i>=0; i--) {
+    for(i=ndim-3; i>=0; i--) {
       bvalue[i] = 0;
       bunit[i] = bunit[i+1] * (hi[i+1] - lo[i+1] + 1);
       baseld[i] = baseld[i+1] * ld[i];
     }
-    printf("p[%d] (scale_patch_values) Got to 2\n",p_group->rank());
 
     /* scale local part of array */
     for(i=0; i<n1dim; i++) {
       idx = 0;
-    printf("p[%d] (scale_patch_values) Got to 3\n",p_group->rank());
       for(j=ndim-2; j>=0; j--) {
         idx += bvalue[j] * baseld[j];
         if(((i+1) % bunit[j]) == 0) bvalue[j]++;
         if(bvalue[j] > (hi[j]-lo[j])) bvalue[j] = 0;
       }
-    printf("p[%d] (scale_patch_values) Got to 4\n",p_group->rank());
 
       for(j=0; j<(hi[ndim-1]-lo[ndim-1]+1); j++)
         (reinterpret_cast<_type*>(ptr))[idx+j]  *=
           *reinterpret_cast<_type*>(value);
-    printf("p[%d] (scale_patch_values) Got to 5\n",p_group->rank());
     }
   }
 

@@ -177,6 +177,7 @@ public:
     //if (p_Impl != NULL) {
      //TODO: error
     //}
+    p_ndim = ndim;
     prior_sync_flag = true;
     post_sync_flag = true;
     p_Impl = new p_GA(p_group, ndim, dims, p_datatype);
@@ -188,6 +189,7 @@ public:
     //}
     int64_t tdims[MAXDIM];
     int i;
+    p_ndim = ndim;
     for (i=0; i<ndim; i++) tdims[i] = static_cast<int64_t>(dims[i]);
     prior_sync_flag = true;
     post_sync_flag = true;

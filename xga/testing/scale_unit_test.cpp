@@ -121,16 +121,15 @@ void scale_test()
   ga.allocate();
   idx_type k, l, kk, ll;
   /* initialize array */
-  printf("p[%d] Got to 1\n",rank);
   ga.distribution(rank,lo,hi);
-  ga.accessPtr(lo, hi, &vptr, &ld);
+  idx_type ld3[3];
+  ga.accessPtr(lo, hi, &vptr, ld3);
   dptr = reinterpret_cast<data_type*>(vptr);
   /* initialize global array with zero values */
   idim = hi[0]-lo[0]+1;
   jdim = hi[1]-lo[1]+1;
   idx_type kdim = hi[2]-lo[2]+1;
   idx_type ldim = hi[3]-lo[3]+1;
-  printf("p[%d] Got to 2\n",rank);
   for (i=0; i<idim; i++) {
     ii = i+lo[0];
     for (j=0; j<jdim; j++) {
@@ -139,7 +138,7 @@ void scale_test()
         kk = k+lo[2];
         for (l=0; l<ldim; l++) {
           ll = l+lo[3];
-          dptr[l+ldim*k+ldim*kdim*j+ldim*kdim*jdim*i]
+          dptr[l+ld3[2]*k+ld3[2]*ld3[1]*j+ld3[2]*ld3[1]*ld3[0]*i]
             = static_cast<data_type>(ll+kk*dims[3]+jj*dims[3]*dims[2]
                 +ii*dims[3]*dims[2]*dims[1]);
         }
@@ -147,15 +146,12 @@ void scale_test()
     }
   }
   ga.releasePtr(lo, hi);
-  printf("p[%d] Got to 3\n",rank);
   ga.sync();
   for (i=0; i<ndim; i++) {
     plo[i] = dims[i]/4;
     phi[i] = plo[i]+dims[i]/2;
   }
-  printf("p[%d] Got to 4\n",rank);
   ga.scalePatch(plo, phi, two);
-  printf("p[%d] Got to 5\n",rank);
   for (i=0; i<ndim; i++) {
     if (hi[i] < plo[i] || lo[i] > phi[i]) ovrlp = false;
   }
@@ -169,7 +165,6 @@ void scale_test()
     jdim = hi[1]-lo[1]+1;
     kdim = hi[2]-lo[2]+1;
     ldim = hi[3]-lo[3]+1;
-    idx_type ld3[3];
     ga.accessPtr(lo, hi, &vptr, ld3);
     dptr = static_cast<data_type*>(vptr);
     for (i=0; i<idim; i++) {
