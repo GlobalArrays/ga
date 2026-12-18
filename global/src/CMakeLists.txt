@@ -83,7 +83,6 @@ set(GA_FILES
   elem_alg.c
   ga_diag_seqc.c
   ga_malloc.c
-  ga_profile.c
   ga_solve_seq.c
   ga_symmetr.c
   ga_trace.c
@@ -155,7 +154,6 @@ install(FILES
   ga.h
   ga-mpi.h
   ga-papi.h
-#  ga_profile.h
 #  ga-wapidefs.h
   ${CMAKE_CURRENT_BINARY_DIR}/ga-wapi.h
 #  global.h

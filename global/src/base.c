@@ -65,9 +65,6 @@
 
 static int calc_maplen(int handle);
 
-#ifdef PROFILE_OLD
-#include "ga_profile.h"
-#endif
 /*#define AVOID_MA_STORAGE 1*/ 
 #define DEBUG 0
 #define USE_MALLOC 1
@@ -76,16 +73,10 @@ static int calc_maplen(int handle);
 
 #define FLEN        80              /* length of Fortran strings */
 
-/*uncomment line below to verify consistency of MA in every sync */
-/*#define CHECK_MA yes */
-
 /*uncomment line below to verify if MA base address is alligned wrt datatype*/
 #if !(defined(LINUX) || defined(CYGWIN))
 #define CHECK_MA_ALGN 1
 #endif
-
-/*uncomment line below to initialize arrays in ga_create/duplicate */
-/*#define GA_CREATE_INDEF yes */
 
 /*uncomment line below to introduce padding between shared memory regions 
   of a GA when the region spans in more than 1 process within SMP */
@@ -507,9 +498,6 @@ void pnga_initialize()
 
     GAinitialized = 1;
 
-#ifdef PROFILE_OLD 
-    ga_profile_init();
-#endif
 #ifdef ENABLE_CHECKPOINT
     {
     Integer tmplist[1000];
@@ -3855,39 +3843,6 @@ logical pnga_duplicate(Integer g_a, Integer *g_b, char* array_name)
 
   if(local_sync_end)pnga_pgroup_sync(grp_id);
 
-#     ifdef GA_CREATE_INDEF
-  /* This code is incorrect. It needs to fixed if INDEF is ever used */
-  if(status){
-    Integer one = 1; 
-    Integer dim1 =(Integer)GA[ga_handle].dims[1], dim2=(Integer)GA[ga_handle].dims[2];
-    if(GAme==0)fprintf(stderr,"duplicate:initializing GA array%ld\n",g_b);
-    if(GA[ga_handle].type == C_DBL) {
-      double bad = (double) DBL_MAX;
-      ga_fill_patch_(g_b, &one, &dim1, &one, &dim2,  &bad);
-    } else if (GA[ga_handle].type == C_INT) {
-      int bad = (int) INT_MAX;
-      ga_fill_patch_(g_b, &one, &dim1, &one, &dim2,  &bad);
-    } else if (GA[ga_handle].type == C_LONG) {
-      long bad = LONG_MAX;
-      ga_fill_patch_(g_b, &one, &dim1, &one, &dim2,  &bad);
-    } else if (GA[ga_handle].type == C_LONGLONG) {
-      long long bad = LONG_MAX;
-      ga_fill_patch_(g_b, &one, &dim1, &one, &dim2,  &bad);
-    } else if (GA[ga_handle].type == C_DCPL) { 
-      DoubleComplex bad = {DBL_MAX, DBL_MAX};
-      ga_fill_patch_(g_b, &one, &dim1, &one, &dim2,  &bad);
-    } else if (GA[ga_handle].type == C_SCPL) { 
-      SingleComplex bad = {FLT_MAX, FLT_MAX};
-      ga_fill_patch_(g_b, &one, &dim1, &one, &dim2,  &bad);
-    } else if (GA[ga_handle].type == C_FLOAT) {
-      float bad = FLT_MAX;
-      ga_fill_patch_(g_b, &one, &dim1, &one, &dim2,  &bad);   
-    } else {
-      pnga_error("ga_duplicate: type not supported ",GA[ga_handle].type);
-    }
-  }
-#     endif
-
   if(status){
     GAstat.curmem += (long)GA[ga_handle].size;
     GAstat.maxmem  = (long)GA_MAX(GAstat.maxmem, GAstat.curmem);
@@ -4182,9 +4137,6 @@ Integer i, handle;
     }
 
     sai_terminate_sparse_arrays();
-#ifdef PROFILE_OLD 
-    ga_profile_terminate();
-#endif
     for (i=0;i<_max_global_array;i++){
           handle = i - GA_OFFSET ;
           if(GA[i].actv) pnga_destroy(handle);

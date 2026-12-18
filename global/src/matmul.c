@@ -1592,13 +1592,7 @@ void pnga_matmul_mirrored(transa, transb, alpha, beta,
      void    *alpha, *beta;
      char    *transa, *transb;
 {
-
-    #ifdef STATBUF
-  /* approx. sqrt(2) ratio in chunk size to use the same buffer space */
-   DoubleComplex a[ICHUNK*KCHUNK], b[KCHUNK*JCHUNK], c[ICHUNK*JCHUNK];
-#else
    DoubleComplex *a, *b, *c;
-#endif
 Integer atype, btype, ctype, adim1=0, adim2=0, bdim1=0, bdim2=0, cdim1=0, cdim2=0, dims[2], rank;
 Integer me= pnga_nodeid(), nproc;
 Integer i, ijk = 0, i0, i1, j0, j1;
@@ -1685,13 +1679,6 @@ Integer clo[2], chi[2];
    max_chunk = (Integer)pow(chunk_cube, (DoublePrecision)(1.0/3.0) );
    if (max_chunk < 32) max_chunk = 32;
 
-#ifdef STATBUF
-   if(atype ==  C_DBL || atype == C_FLOAT){
-      Ichunk=D_CHUNK, Kchunk=D_CHUNK, Jchunk=D_CHUNK;
-   }else{
-      Ichunk=ICHUNK; Kchunk=KCHUNK; Jchunk=JCHUNK;
-   }
-#else
    {
      /**
       * Find out how much memory we can grab.  It will be used in
@@ -1731,7 +1718,6 @@ Integer clo[2], chi[2];
      b = a + (Ichunk*Kchunk)/factor + 1; 
      c = b + (Kchunk*Jchunk)/factor + 1;
    }
-#endif
 
    if(atype==C_DCPL){if((((DoubleComplex*)beta)->real == 0) &&
 	       (((DoubleComplex*)beta)->imag ==0)) need_scaling =0;} 
@@ -1875,9 +1861,7 @@ Integer clo[2], chi[2];
        }
    }
    
-#ifndef STATBUF
    pnga_free(a);
-#endif
 
    if(local_sync_end)pnga_sync();
 
@@ -2026,11 +2010,7 @@ void gai_matmul_patch(char *transa, char *transb, void *alpha, void *beta,
     Integer g_b, Integer blo[], Integer bhi[], int bvec_pos,
     Integer g_c, Integer clo[], Integer chi[])
 {
-#ifdef STATBUF
-   DoubleComplex a[ICHUNK*KCHUNK], b[KCHUNK*JCHUNK], c[ICHUNK*JCHUNK];
-#else
    DoubleComplex *a, *b, *c;
-#endif
 Integer atype, btype, ctype, adim1, adim2, bdim1, bdim2, cdim1, cdim2;
 Integer me= pnga_nodeid(), nproc, inode, iproc;
 Integer i, ijk = 0, i0, i1, j0, j1;
@@ -2196,13 +2176,6 @@ BlasInt idim_t, jdim_t, kdim_t, adim_t, bdim_t, cdim_t;
    max_chunk = (Integer)pow(chunk_cube, (DoublePrecision)(1.0/3.0) );
    if (max_chunk < 32) max_chunk = 32;
    
-#ifdef STATBUF
-   if(atype ==  C_DBL || atype == C_FLOAT){
-      Ichunk=D_CHUNK, Kchunk=D_CHUNK, Jchunk=D_CHUNK;
-   }else{
-      Ichunk=ICHUNK; Kchunk=KCHUNK; Jchunk=JCHUNK;
-   }
-#else
    {
      Integer elems, factor = sizeof(DoubleComplex)/GAsizeofM(atype);
      Ichunk = Jchunk = Kchunk = CHUNK_SIZE;
@@ -2227,7 +2200,6 @@ BlasInt idim_t, jdim_t, kdim_t, adim_t, bdim_t, cdim_t;
      b = a + (Ichunk*Kchunk)/factor + 1; 
      c = b + (Kchunk*Jchunk)/factor + 1;
    }
-#endif
 
    if(atype==C_DCPL){if((((DoubleComplex*)beta)->real == 0) &&
 	       (((DoubleComplex*)beta)->imag ==0)) need_scaling =0;} 
@@ -2361,9 +2333,7 @@ BlasInt idim_t, jdim_t, kdim_t, adim_t, bdim_t, cdim_t;
        }
    }
 
-#ifndef STATBUF
    pnga_free(a);
-#endif
    
    if(local_sync_end)pnga_sync(); 
 }
@@ -2520,11 +2490,6 @@ void pnga_matmul_patch_alt(char *transa, char *transb, void *alpha, void *beta,
     g_b,blo,bhi,bivec,g_c,clo,chi);
 }
 
-
-/**
- * 1. remove STATBUF
- * 2. 
- */
 void printBlock(char * banner, Integer type, void *ptr, Integer lo[],
     Integer hi[], Integer ld[])
 {

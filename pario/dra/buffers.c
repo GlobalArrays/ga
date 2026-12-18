@@ -18,7 +18,6 @@
 
 #include "buffers.h"
 
-/*#define STATBUF 1 */ /* set if static buffers will be used */
 /*#define DEBUG 1 */
 
 #define MAX_CTXT 5
@@ -49,14 +48,6 @@ void buffer_init(
     ctxt->buf = (_buffer_t *)malloc(sizeof(_buffer_t) * nbuf);
     ctxt->fptr = fptr;
 
-#ifdef STATBUF
-    double buffers[MAXBUF][DBL_BUF_SIZE];
-    for (i = 0; i < nbuf; i++) { 
-        ctxt->buf[i].buffer = (char *) buffers[i];
-        bzero(buffers[i], sizeof(buffers[i]));
-    }
-#else /* STATBUF */
-
     /* get buffer memory */
     for (i = 0; i < nbuf; i++) {
         ctxt->buf[i].buffer = (char*) malloc((buf_size + ALIGN-1) *sizeof(double));
@@ -79,7 +70,6 @@ void buffer_init(
         ctxt->buf[i].buffer += ctxt->buf[i].align_off;
 
     }
-#endif /* STATBUF */
     for (i = 0; i < nbuf; i++) {
         ctxt->buf[i].active = 0;
         ctxt->buf[i].group_id = 0;
@@ -201,14 +191,11 @@ int get_bufs_of_call_id(
 /** terminates an application context */
 void buf_terminate(buf_context_t *ctxt)
 {
-#ifndef STATBUF
     int i;
     for (i = 0; i < ctxt->nbuf; i++) {
         ctxt->buf[i].buffer -= ctxt->buf[i].align_off;
         free(ctxt->buf[i].buffer);
     }
-
-#endif
 
     free(ctxt->buf);
     ctxt_count--; /* this context can be reallocated */

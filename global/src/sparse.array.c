@@ -1134,7 +1134,6 @@ int pnga_sprs_array_access_col_block_idx(Integer s_a, Integer icol,
   Integer s_hdl = GA_OFFSET + s_a;
   void *vptr;
   Integer *iptr, *jptr;
-  unsigned long lref=0, lptr;
   pnga_sprs_array_access_col_block(s_a, icol, &iptr, &jptr, &vptr);
   /* iproc corresponds to a block with no data */
   if (iptr == NULL && jptr == NULL && vptr == NULL) {
@@ -1145,7 +1144,6 @@ int pnga_sprs_array_access_col_block_idx(Integer s_a, Integer icol,
   }
   *idx = (AccessIndex) ((Integer*)iptr - INT_MB);
   *jdx = (AccessIndex) ((Integer*)jptr - INT_MB);
-  lref = (unsigned long)INT_MB;
   /* if that array data is a fortran integer then it will be set to either the
    * C int or long data type */
   if (SPA[s_hdl].type == C_INT || SPA[s_hdl].type == C_LONG) {
@@ -1159,17 +1157,6 @@ int pnga_sprs_array_access_col_block_idx(Integer s_a, Integer icol,
   } else if (SPA[s_hdl].type == C_DCPL) {
     *vdx = (AccessIndex) ((DoubleComplex*)vptr - DCPL_MB);
   }
-
-#ifdef BYTE_ADDRESSABLE_MEMORY
-    /* check the allignment */
-    lptr = (unsigned long)vptr;
-    if( lptr%elemsize != lref%elemsize ){
-      printf("%d: lptr=%lu(%lu) lref=%lu(%lu)\n",(int)GAme,lptr,lptr%elemsize,
-          lref,lref%elemsize);
-      pnga_error("sprs_array_access_col_block: MA addressing problem: base address misallignment",
-          handle);
-    }
-#endif
 
     /* adjust index for Fortran addressing */
     (*idx) ++ ;
