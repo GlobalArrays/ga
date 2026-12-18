@@ -3,7 +3,7 @@
 # Exit on error
 set -ev
 os=`uname`
-TRAVIS_ROOT="$1"
+CI_ROOT="$1"
 PORT="$2"
 MPI_IMPL="$3"
 USE_CMAKE="$4"
@@ -14,14 +14,14 @@ export CFLAGS="-std=c99"
 #export MPICH_CC=$CC
 export MPICC=mpicc
 # export autotools path
-export PATH=$TRAVIS_ROOT/bin:$PATH
+export PATH=$CI_ROOT/bin:$PATH
 
 MAKE_JNUM=4
 
 # Capture details of build
 case "$MPI_IMPL" in
     mpich)
-        export PATH=$TRAVIS_ROOT/mpich/bin:$PATH
+        export PATH=$CI_ROOT/mpich/bin:$PATH
         mpichversion
         mpicc -show
         ;;
@@ -35,7 +35,7 @@ case "$MPI_IMPL" in
             ;;
             Linux)
                 echo "Linux"
-                export PATH=$TRAVIS_ROOT/open-mpi/bin:$PATH
+                export PATH=$CI_ROOT/open-mpi/bin:$PATH
             ;;
         esac
         # this is missing with Mac build it seems
@@ -51,7 +51,7 @@ esac
 if [ "$USE_CMAKE" = "Y" ] ; then
     echo 'nothing to do here for cmake '
 else
-    ./autogen.sh $TRAVIS_ROOT
+    ./autogen.sh $CI_ROOT
 fi
 case "$os" in
     Darwin)
@@ -105,14 +105,8 @@ esac
     FC="$FORTRAN_COMPILER" cmake -DMPIEXEC_MAX_NUMPROCS=5 -DGA_RUNTIME="$ga_rt" ../
 else
 case "x$PORT" in
-    xofi)
-        ./configure --with-ofi=$TRAVIS_ROOT/libfabric
-        if [[ "$os" = "Darwin" ]] ; then
-            export COMEX_OFI_LIBRARY=$TRAVIS_ROOT/libfabric/lib/libfabric.dylib
-        fi
-        ;;
     xarmci)
-        ./configure --with-armci=$TRAVIS_ROOT/external-armci CFLAGS="${CFLAGS} -pthread " LIBS=-lpthread
+        ./configure --with-armci=$CI_ROOT/external-armci CFLAGS="${CFLAGS} -pthread " LIBS=-lpthread
         ;;
     x)
         ./configure ${CONFIG_OPTS}

@@ -3,7 +3,7 @@
 set -e
 set -x
 
-TRAVIS_ROOT="$1"
+CI_ROOT="$1"
 os=`uname`
 if [ "x$os" = "xDarwin" ] ; then
     brew install libtool autoconf m4 automake
@@ -13,15 +13,15 @@ if [ "x$os" = "xDarwin" ] ; then
 fi
 case "$MPI_IMPL" in
     mpich)
-	export PATH=$TRAVIS_ROOT/mpich/bin:$PATH
+	export PATH=$CI_ROOT/mpich/bin:$PATH
         mpichversion
         mpicc -show
         export MPICC=mpicc
         ;;
     openmpi)
 	if [ "$os" = "Linux" ] ; then
-	    $TRAVIS_ROOT/open-mpi/bin/mpicc --showme:command
-	    export MPICC=$TRAVIS_ROOT/open-mpi/bin/mpicc
+	    $CI_ROOT/open-mpi/bin/mpicc --showme:command
+	    export MPICC=$CI_ROOT/open-mpi/bin/mpicc
 	fi
 	;;
 esac
@@ -33,7 +33,7 @@ else
     ARMCIMPICC=mpicc
 fi
 
-ARMCI_MPI_DIR=${TRAVIS_ROOT}/armci-mpi
+ARMCI_MPI_DIR=${CI_ROOT}/armci-mpi
 /bin/rm -rf ${ARMCI_MPI_DIR}
 git clone -b master --depth 10 https://github.com/jeffhammond/armci-mpi.git ${ARMCI_MPI_DIR}
 
@@ -57,5 +57,5 @@ case "$os" in
         echo "Linux CFLAGS" $CFLAGS
         ;;
 esac
-${ARMCI_MPI_DIR}/configure CC=$ARMCIMPICC --prefix=${TRAVIS_ROOT}/external-armci --enable-g
+${ARMCI_MPI_DIR}/configure CC=$ARMCIMPICC --prefix=${CI_ROOT}/external-armci --enable-g
 make install

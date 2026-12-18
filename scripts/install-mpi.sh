@@ -6,7 +6,7 @@ set -e
 set -x
 
 os=`uname`
-TRAVIS_ROOT="$1"
+CI_ROOT="$1"
 MPI_IMPL="$2"
 
 MAKE_JNUM=2
@@ -37,13 +37,10 @@ if [ "$os" == "Darwin" ]; then
 fi
 
 # this is where updated Autotools will be for Linux
-export PATH=$TRAVIS_ROOT/bin:$PATH
+export PATH=$CI_ROOT/bin:$PATH
 case "$MPI_IMPL" in
     mpich)
-	if [ "$TRAVIS" == "true" ] && [ "$os" == "Darwin" ]; then
-            brew install mpich || brew upgrade mpich || true
-	else
-        if [ ! -d "$TRAVIS_ROOT/mpich" ] || [  ! -x "$TRAVIS_ROOT/mpich/bin/mpicc" ]; then
+        if [ ! -d "$CI_ROOT/mpich" ] || [  ! -x "$CI_ROOT/mpich/bin/mpicc" ]; then
 	    MPI_VER=4.3.2
             wget --no-check-certificate http://www.mpich.org/static/downloads/"$MPI_VER"/mpich-"$MPI_VER".tar.gz
             tar -xzf mpich-"$MPI_VER".tar.gz
@@ -75,18 +72,17 @@ case "$MPI_IMPL" in
 	    fi
 	    CFLAGS_in="-O1 -w -fPIC"
 # --disable-opencl since opencl detection generates -framework opencl on macos that confuses opencl	    
-            ../configure CC="$CC" FC="$F77" F77="$F77" CFLAGS="$CFLAGS_in" FFLAGS="$FFLAGS_IN" --prefix=$TRAVIS_ROOT/mpich --with-device=ch3:nemesis --disable-shared --enable-static --disable-opencl pac_cv_have_float16=no
+            ../configure CC="$CC" FC="$F77" F77="$F77" CFLAGS="$CFLAGS_in" FFLAGS="$FFLAGS_IN" --prefix=$CI_ROOT/mpich --with-device=ch3:nemesis --disable-shared --enable-static --disable-opencl pac_cv_have_float16=no
             make -j ${MAKE_JNUM}
             make -j ${MAKE_JNUM} install
-	    ls -Rlta $TRAVIS_ROOT/mpich/lib
-#	    file $TRAVIS_ROOT/mpich/lib/libmpi.*.dylib || true
-#	    file $TRAVIS_ROOT/mpich/lib/libpmpi.*.dylib || true
-#	    ls -lrt $TRAVIS_ROOT/mpich/lib/libpmpi.*.dylib || true
-#	    nm  $TRAVIS_ROOT/mpich/lib/libpmpi.*.dylib || true
+	    ls -Rlta $CI_ROOT/mpich/lib
+#	    file $CI_ROOT/mpich/lib/libmpi.*.dylib || true
+#	    file $CI_ROOT/mpich/lib/libpmpi.*.dylib || true
+#	    ls -lrt $CI_ROOT/mpich/lib/libpmpi.*.dylib || true
+#	    nm  $CI_ROOT/mpich/lib/libpmpi.*.dylib || true
         else
             echo "MPICH already installed"
         fi
-	fi
 	;;
     openmpi)
 	case "$os" in
@@ -98,7 +94,7 @@ case "$MPI_IMPL" in
 		brew install open-mpi || brew upgrade open-mpi || true
 		;;
 	    Linux)
-                if [ ! -d "$TRAVIS_ROOT/open-mpi" ] || [ ! -x "$TRAVIS_ROOT/open-mpi/bin/mpicc" ] ; then
+                if [ ! -d "$CI_ROOT/open-mpi" ] || [ ! -x "$CI_ROOT/open-mpi/bin/mpicc" ] ; then
                     wget --no-check-certificate https://download.open-mpi.org/release/open-mpi/v5.0/openmpi-5.0.6.tar.bz2
                     tar -xjf openmpi-5.0.6.tar.bz2
                     cd openmpi-5.0.6
@@ -108,7 +104,7 @@ case "$MPI_IMPL" in
 		    else
 			CFLAGS_in="-w"
 		    fi
-                    ../configure CC="$CC" FC="$F77" F77="$F77" CFLAGS="$CFLAGS_in" --prefix=$TRAVIS_ROOT/open-mpi \
+                    ../configure CC="$CC" FC="$F77" F77="$F77" CFLAGS="$CFLAGS_in" --prefix=$CI_ROOT/open-mpi \
                                 --without-verbs --without-fca --without-mxm --without-ucx \
                                 --without-portals4 --without-psm --without-psm2 \
                                 --without-libfabric --without-usnic \
@@ -130,7 +126,7 @@ case "$MPI_IMPL" in
 	esac
 	;;
     intel)
-        ./travis/install-intel.sh
+        ./scripts/install-intel.sh
 	;;
     *)
 	echo "Unknown MPI implementation: $MPI_IMPL"

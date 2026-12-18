@@ -3,19 +3,19 @@
 set -e
 set -x
 
-TRAVIS_ROOT="$1"
+CI_ROOT="$1"
 
-if [ ! -d "$TRAVIS_ROOT/libfabric" ]; then
-	cd $TRAVIS_ROOT
+if [ ! -d "$CI_ROOT/libfabric" ]; then
+	cd $CI_ROOT
 	#git clone --depth 10 https://github.com/ofiwg/libfabric.git libfabric-source
 	git clone -b 'v1.5.1' --depth 10 https://github.com/ofiwg/libfabric.git libfabric-source
 	cd libfabric-source
 	./autogen.sh
-	./configure --prefix=$TRAVIS_ROOT/libfabric
+	./configure --prefix=$CI_ROOT/libfabric
 	make
 	make install
 	export FI_LOG_LEVEL=error
 else
 	echo "OFI/libfabric installed..."
-	find $TRAVIS_ROOT -name "fi.h"
+	find $CI_ROOT -name "fi.h"
 fi

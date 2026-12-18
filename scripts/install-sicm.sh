@@ -17,12 +17,12 @@ sudo apt-get update -qq
 sudo apt-get install -qq libhwloc-dev libomp5 libomp-dev libnuma-dev libpfm4-dev llvm-dev numactl xsltproc
 
 # set install directory to current location to not cache jemalloc/SICM
-TRAVIS_ROOT="$1"
-export PATH=$TRAVIS_ROOT/bin:$PATH
+CI_ROOT="$1"
+export PATH=$CI_ROOT/bin:$PATH
 #install jemalloc
 git clone -b 5.3.0 https://github.com/jemalloc/jemalloc
 cd jemalloc
-export JEPATH="${TRAVIS_ROOT}/jemalloc"
+export JEPATH="${CI_ROOT}/jemalloc"
 sh autogen.sh
 ./configure --with-jemalloc-prefix=je_ --prefix="${JEPATH}"
 make -j $(nproc --all)
@@ -39,7 +39,7 @@ git checkout 5944a56e0ccf159b72ce6fe980745b021216b580
 # install SICM
 mkdir -p build
 cd build
-cmake .. -DCMAKE_INSTALL_PREFIX="${TRAVIS_ROOT}/SICM"
-#../configure --with-jemalloc="${JEPATH}" --prefix="${TRAVIS_ROOT}/SICM" CFLAGS="-std=gnu99 ${CFLAGS}"
+cmake .. -DCMAKE_INSTALL_PREFIX="${CI_ROOT}/SICM"
+#../configure --with-jemalloc="${JEPATH}" --prefix="${CI_ROOT}/SICM" CFLAGS="-std=gnu99 ${CFLAGS}"
 make -j $(nproc --all)
 make -j $(nproc --all) install
