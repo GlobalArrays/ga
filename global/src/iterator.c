@@ -69,9 +69,6 @@
 #include "thread-safe.h"
 
 #define DEBUG 0
-#ifdef PROFILE_OLD
-#include "ga_profile.h"
-#endif
 
 /*\ prepare permuted list of processes for remote ops
 \*/

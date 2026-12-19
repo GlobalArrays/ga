@@ -64,9 +64,6 @@ extern armci_hdl_t* get_armci_nbhandle(Integer *);
 #define INVALID_MA_HANDLE -1 
 #define NEAR_INT(x) (x)< 0.0 ? ceil( (x) - 0.5) : floor((x) + 0.5)
 
-/*uncomment line below to verify consistency of MA in every sync */
-/*#define CHECK_MA yes */
-
 /***************************************************************************/
 
 /*\ Return a pointer to the location indicated by subscript and and an array
@@ -3104,10 +3101,6 @@ logical pnga_update_ghost_dir(Integer g_a,    /* GA handle */
   return TRUE;
 }
 
-/*uncomment for using message passing sendrecv in north south direction */
-/*#define USE_MP_NORTHSOUTH */
-
-
 /*\ UPDATE GHOST CELLS OF GLOBAL ARRAY USING PUT CALLS WITHOUT CORNERS AND
  *  WITHOUT ANY BARRIERS
 \*/
@@ -3126,10 +3119,6 @@ logical pnga_update5_ghosts(Integer g_a)
   char *ptr_loc, *ptr_rem,*cache;
   int local_sync_begin,local_sync_end;
   Integer p_handle;
-#ifdef USE_MP_NORTHSOUTH
-  char send_name[32], rcv_name[32];
-  void *snd_ptr, *rcv_ptr;
-#endif
   /* This routine makes use of the shift algorithm to update data in the
    * ghost cells bounding the local block of visible data. The shift
    * algorithm starts by updating the blocks of data along the first
@@ -3161,14 +3150,6 @@ logical pnga_update5_ghosts(Integer g_a)
   p_handle = GA[handle].p_handle;
   if(local_sync_begin)pnga_pgroup_sync(p_handle);
 
-#ifdef USE_MP_NORTHSOUTH
-  strcpy(send_name,"send_buffer");
-  strcpy(rcv_name,"receive_buffer");
-
-  snd_ptr = pnga_malloc(buflen, GA[handle].type, send_name);
-  rcv_ptr = pnga_malloc(buflen, GA[handle].type, rcv_name);
-#endif
- 
   cache = (char *)GA[handle].cache;
   /* if global array has no ghost cells, just return */
   if (!pnga_has_ghosts(g_a)) return TRUE;
@@ -3211,12 +3192,9 @@ logical pnga_update5_ghosts(Integer g_a)
             *GA_Update_Signal, proc_rem);
       }
       else{
-#ifndef USE_MP_NORTHSOUTH
         ARMCI_PutS_flag(ptr_loc, stride_loc, ptr_rem, stride_rem, count,
             (int)(ndim - 1), GA_Update_Flags[proc_rem]+msgcnt,
             *GA_Update_Signal, proc_rem);
-#else
-#endif
       }
 
       msgcnt++;
@@ -3241,13 +3219,9 @@ logical pnga_update5_ghosts(Integer g_a)
             *GA_Update_Signal, proc_rem);
       }
       else{
-#ifndef USE_MP_NORTHSOUTH
         ARMCI_PutS_flag(ptr_loc, stride_loc, ptr_rem, stride_rem, count,
             (int)(ndim - 1), GA_Update_Flags[proc_rem]+msgcnt,
             *GA_Update_Signal, proc_rem);
-#else
-#endif
-
       }
 
       msgcnt++;
@@ -3278,8 +3252,6 @@ logical pnga_update5_ghosts(Integer g_a)
   return TRUE;
 }
 
-/*#define UPDATE_SAMENODE_GHOSTS_FIRST*/
-
 #if HAVE_SYS_WEAK_ALIAS_PRAGMA
 #   pragma weak wnga_set_update5_info = pnga_set_update5_info
 #endif
@@ -3301,9 +3273,6 @@ logical pnga_set_update5_info(Integer g_a)
   char **ptr_loc, **ptr_rem,*cache;
   Integer handle = GA_OFFSET + g_a;
   int cache_size;
-#ifdef UPDATE_SAMENODE_GHOSTS_FIRST
-  int scope;
-#endif
   Integer me = pnga_nodeid();
   Integer p_handle;
   Integer *_ga_map = NULL;
@@ -3377,9 +3346,6 @@ logical pnga_set_update5_info(Integer g_a)
   _ga_proclist = malloc(GAnproc*sizeof(Integer));
   if(!_ga_proclist) pnga_error("pnga_set_update5_info:malloc failed (_ga_proclist)",0);
 
-#ifdef UPDATE_SAMENODE_GHOSTS_FIRST
-  for(scope=0;scope < 2; scope ++)
-#endif
     for (idx=0; idx < ndim; idx++) {
       nwidth = width[idx];
       if (nwidth != 0) {  
@@ -3401,11 +3367,6 @@ logical pnga_set_update5_info(Integer g_a)
         if (p_handle >= 0) {
           *proc_rem = PGRP_LIST[p_handle].inv_map_proc_list[*proc_rem];
         }
-
-#ifdef UPDATE_SAMENODE_GHOSTS_FIRST
-        if(scope == 0 && ARMCI_Same_node(*proc_rem))
-          goto do_negative;
-#endif
 
         cache = (char *)(proc_rem+1);
 
@@ -3444,10 +3405,6 @@ logical pnga_set_update5_info(Integer g_a)
           *proc_rem = PGRP_LIST[p_handle].inv_map_proc_list[*proc_rem];
         }
 
-#ifdef UPDATE_SAMENODE_GHOSTS_FIRST
-        do_negative:
-#endif
-
        /*BJP proc_rem++; */
         ptr_rem = (char **)cache;
         ptr_loc = (char **)(cache+sizeof(char *));
@@ -3467,11 +3424,6 @@ logical pnga_set_update5_info(Integer g_a)
         if (p_handle >= 0) {
           *proc_rem = PGRP_LIST[p_handle].inv_map_proc_list[*proc_rem];
         }
-
-#ifdef UPDATE_SAMENODE_GHOSTS_FIRST
-        if(scope == 0 && ARMCI_Same_node(*proc_rem))
-          continue;
-#endif
 
         cache = (char *)(proc_rem+1);
 

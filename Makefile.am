@@ -379,7 +379,6 @@ libga_la_SOURCES += global/src/ga_ckpt.h
 libga_la_SOURCES += global/src/gaconfig.h
 libga_la_SOURCES += global/src/ga_diag_seqc.c
 libga_la_SOURCES += global/src/ga_malloc.c
-libga_la_SOURCES += global/src/ga_profile.h
 libga_la_SOURCES += global/src/ga_solve_seq.c
 libga_la_SOURCES += global/src/ga_symmetr.c
 libga_la_SOURCES += global/src/ga_trace.c

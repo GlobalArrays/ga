@@ -73,15 +73,7 @@
 #define INVALID_MA_HANDLE -1 
 #define NEAR_INT(x) (x)< 0.0 ? ceil( (x) - 0.5) : floor((x) + 0.5)
 
-#ifdef PROFILE_OLD
-#include "ga_profile.h"
-#endif
-
-
 #define DISABLE_NBOPT /* disables Non-Blocking OPTimization */
-
-/*uncomment line below to verify consistency of MA in every sync */
-/*#define CHECK_MA yes */
 
 char *fence_array;
 static int GA_fence_set=0;
@@ -106,10 +98,6 @@ extern armci_hdl_t* get_armci_nbhandle(Integer *);
 
 void pnga_pgroup_sync(Integer grp_id)
 {
-#ifdef CHECK_MA
-  Integer status;
-#endif
-
   /*    printf("p[%d] calling ga_pgroup_sync on group: %d\n",GAme,*grp_id); */
 #ifdef USE_ARMCI_GROUP_FENCE
     int grp = (int)grp_id;
@@ -135,9 +123,6 @@ void pnga_pgroup_sync(Integer grp_id)
     GA_fence_set=0;
   }
 #endif
-#ifdef CHECK_MA
-  status = MA_verify_allocator_stuff();
-#endif
 }
 
 /**
@@ -150,9 +135,6 @@ void pnga_pgroup_sync(Integer grp_id)
 void pnga_sync()
 {
   GA_Internal_Threadsafe_Lock();
-#ifdef CHECK_MA
-  Integer status;
-#endif
 
 #ifdef USE_ARMCI_GROUP_FENCE
   if (GA_Default_Proc_Group == -1) {
@@ -173,9 +155,6 @@ void pnga_sync()
     Integer grp_id = (Integer)GA_Default_Proc_Group;
     pnga_pgroup_sync(grp_id);
   }
-#endif
-#ifdef CHECK_MA
-  status = MA_verify_allocator_stuff();
 #endif
   GA_Internal_Threadsafe_Unlock();
 }
@@ -570,21 +549,14 @@ void ngai_put_common(Integer g_a,
 
   gai_iterator_init(g_a, lo, hi, &it_hdl);
 
-#ifndef NO_GA_STATS
   gam_CountElems(ndim, lo, hi, &elems);
   GAbytes.puttot += (double)size*elems;
   GAstat.numput++;
   GAstat.numput_procs += np;
-#endif
 
   if(nbhandle)ga_init_nbhandle(nbhandle);
 #if !defined(DISABLE_NBOPT)
   else ga_init_nbhandle(&ga_nbhandle);
-#endif
-
-#ifdef PROFILE_OLD
-  ga_profile_start((int)handle, (long)size*elems, ndim, lo, hi, 
-      ENABLE_PROFILE_PUT);
 #endif
 
 #if !defined(DISABLE_NBOPT)
@@ -620,12 +592,10 @@ void ngai_put_common(Integer g_a,
         */
         if(GA_fence_set)fence_array[proc]=1;
 
-#ifndef NO_GA_STATS	    
         if(proc == GAme){
           gam_CountElems(ndim, plo, phi, &elems);
           GAbytes.putloc += (double)size*elems;
         }
-#endif
 
         /*casting what ganb_get_armci_handle function returns to armci_hdl is 
           very crucial here as on 64 bit platforms, pointer is 64 bits where 
@@ -665,10 +635,6 @@ void ngai_put_common(Integer g_a,
 #if !defined(DISABLE_NBOPT)
   }
   if(!nbhandle) nga_wait_internal(&ga_nbhandle);  
-#endif
-
-#ifdef PROFILE_OLD
-  ga_profile_stop();
 #endif
 
   gai_iterator_destroy(&it_hdl);
@@ -946,21 +912,14 @@ void ngai_get_common(Integer g_a,
   gai_iterator_init(g_a, lo, hi, &it_hdl);
 
   /* get total size of patch */
-#ifndef NO_GA_STATS
   gam_CountElems(ndim, lo, hi, &elems);
   GAbytes.gettot += (double)size*elems;
   GAstat.numget++;
   GAstat.numget_procs += np;
-#endif
 
   if(nbhandle)ga_init_nbhandle(nbhandle);
 #if !defined(DISABLE_NBOPT)
   else ga_init_nbhandle(&ga_nbhandle);
-#endif
-
-#ifdef PROFILE_OLD
-  ga_profile_start((int)handle, (long)size*elems, ndim, lo, hi,
-      ENABLE_PROFILE_GET);
 #endif
 
 #if !defined(DISABLE_NBOPT)
@@ -998,12 +957,10 @@ void ngai_get_common(Integer g_a,
            buf (stride_loc) */
         gam_setstride(ndim, size, ld, ldrem, stride_rem, stride_loc);
 
-#ifndef NO_GA_STATS	    
         if(proc == GAme){
           gam_CountElems(ndim, plo, phi, &elems);
           GAbytes.getloc += (double)size*elems;
         }
-#endif
         if(nbhandle)  {
           /*ARMCI_NbGetS(prem, stride_rem, pbuf, stride_loc, count, ndim -1, */
           /*                 proc,(armci_hdl_t*)get_armci_nbhandle(nbhandle)); */
@@ -1035,10 +992,6 @@ void ngai_get_common(Integer g_a,
 #if !defined(DISABLE_NBOPT)
   }
   if(!nbhandle) nga_wait_internal(&ga_nbhandle);  
-#endif
-
-#ifdef PROFILE_OLD
-  ga_profile_stop();
 #endif
 
   gai_iterator_destroy(&it_hdl);
@@ -1372,12 +1325,10 @@ void ngai_acc_common(Integer g_a,
 
   gai_iterator_init(g_a, lo, hi, &it_hdl);
 
-#ifndef NO_GA_STATS
   gam_CountElems(ndim, lo, hi, &elems);
   GAbytes.acctot += (double)size*elems;
   GAstat.numacc++;
   GAstat.numacc_procs += np;
-#endif
 
   /* A blocking accumulate only needs an internal non-blocking handle when
    * NBOPT is enabled; otherwise nothing waits on it and the handle slot would
@@ -1385,11 +1336,6 @@ void ngai_acc_common(Integer g_a,
   if(nbhandle)ga_init_nbhandle(nbhandle);
 #if !defined(DISABLE_NBOPT)
   else ga_init_nbhandle(&ga_nbhandle);
-#endif
-
-#ifdef PROFILE_OLD
-  ga_profile_start((int)handle, (long)size*elems, ndim, lo, hi,
-      ENABLE_PROFILE_ACC);
 #endif
 
   for(loop=0; loop<num_loops; loop++) {
@@ -1419,12 +1365,10 @@ void ngai_acc_common(Integer g_a,
 
         if(GA_fence_set)fence_array[proc]=1;
 
-#ifndef NO_GA_STATS
         if(proc == GAme){
           gam_CountElems(ndim, plo, phi, &elems);
           GAbytes.accloc += (double)size*elems;
         }
-#endif
 
         if(nbhandle) {
           ARMCI_NbAccS(optype, alpha, pbuf, stride_loc, prem,
@@ -1452,9 +1396,6 @@ void ngai_acc_common(Integer g_a,
   if(!nbhandle) nga_wait_internal(&ga_nbhandle);
 #endif
 
-#ifdef PROFILE_OLD
-  ga_profile_stop();
-#endif
   GA_Internal_Threadsafe_Unlock();
 
   gai_iterator_destroy(&it_hdl);
