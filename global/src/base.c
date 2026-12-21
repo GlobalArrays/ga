@@ -78,10 +78,6 @@ static int calc_maplen(int handle);
 #define CHECK_MA_ALGN 1
 #endif
 
-/*uncomment line below to introduce padding between shared memory regions 
-  of a GA when the region spans in more than 1 process within SMP */
-#define GA_ELEM_PADDING yes
-
 #define OLD_DISTRIBUTION 1
 #if OLD_DISTRIBUTION
     extern void ddb_h2(Integer ndims, Integer dims[], Integer npes,
@@ -3399,9 +3395,7 @@ int i, nproc,grp_me=GAme;
     }
 
     item_size = GAsizeofM(type);
-#   ifdef GA_ELEM_PADDING
        bytes += (C_Long)item_size; 
-#   endif
 
 #endif
 
@@ -3546,9 +3540,7 @@ int gai_get_devmem(char *name, char **ptr_arr, C_Long bytes, int type, long *adj
   }
 
   item_size = GAsizeofM(type);
-#   ifdef GA_ELEM_PADDING
   bytes += (C_Long)item_size; 
-#   endif
 
 #endif
 
