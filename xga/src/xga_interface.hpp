@@ -174,9 +174,10 @@ public:
    */
   void setDimensions(int ndim, int64_t *dims)
   {
-    //if (p_Impl != NULL) {
-     //TODO: error
-    //}
+    if (p_Impl != NULL) {
+      Environment::instance()->error("(setDimension) resetting array that"
+          " is still active",0);
+    }
     p_ndim = ndim;
     prior_sync_flag = true;
     post_sync_flag = true;

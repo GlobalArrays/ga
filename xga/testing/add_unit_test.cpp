@@ -383,6 +383,7 @@ void add_test()
       tot++;
     }
   }
+  ga.clear();
   ga.setDimensions(ndim, dims);
   ga.setIrregularDistribution(&map[0], &part[0]);
   ga.allocate();
