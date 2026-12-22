@@ -63,9 +63,11 @@ p_GA::p_GA(Group * group, int t_ndim, int64_t *t_dims, xga_types type)
 p_GA::~p_GA()
 {
   if (p_mapc) delete [] p_mapc;
-  p_alloc->free();
-  delete p_alloc;
-  delete [] ptr;
+  if (p_alloc) {
+    p_alloc->free();
+    delete p_alloc;
+  }
+  if (ptr) delete [] ptr;
 }
 
 /**

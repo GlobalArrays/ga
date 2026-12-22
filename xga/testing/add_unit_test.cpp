@@ -5,7 +5,8 @@
 
 #include "test_utilities.hpp"
 #define DIM 2048
-#define DIM3 3
+#define DIM3 64
+#define DIM4 32
 #define BLOCKDIM 2
 template<typename idx_type, typename data_type>
 void add_test()
@@ -427,63 +428,199 @@ void add_test()
     printf("\n Third add patch test for different distributions FAILS\n");
   }
 
-#if 0
+  ga.clear();
+  gb.clear();
+  gc.clear();
   if (rank == 0) {
-    printf("\n Testing patch copy on same array\n");
+    printf("\n Testing add patch on 4D array\n");
   }
-  /* test copy patch function */
-  idx_type plo1[2], phi1[2], plo2[2],phi2[2];
-  plo1[0] = 0;
-  plo1[1] = 0;
-  phi1[0] = plo1[0] + dims[0]/2-1;
-  phi1[1] = plo1[1] + dims[1]/2-1;
-  plo2[0] = dims[0]/2;
-  plo2[1] = dims[1]/2;
-  phi2[0] = plo2[0] + dims[0]/2-1;
-  phi2[1] = plo2[1] + dims[1]/2-1;
-  ga.copyPatch(plo1, phi1, &ga, plo2, phi2);
+  idx_type dims4[4], ld4[3], plo4[4], phi4[4];
+  ndim = 4;
+  for (i=0; i<ndim; i++) {
+    dims4[i] = DIM4;
+    plo4[i] = DIM4/4;
+    phi4[i] = plo4[i]+DIM4/2;
+  }
+  part.resize(ndim);
+  factor(ndim,size,&part[0]);
+  tot = 0;
+  for (i=0; i<ndim; i++) tot += part[i];
+  map.resize(tot);
+  tot = 0;
+  for (i=0; i<ndim; i++) {
+    for (j=0; j<part[i]; j++) {
+      map[tot] = j*dims4[i]/part[i];
+      if (j==0) {
+        map[tot] = 0;
+      } else if  (j%2 == 0) {
+        map[tot]++;
+      } else {
+        map[tot]--;
+      }
+      tot++;
+    }
+  }
+  ga.setDimensions(ndim, dims4);
+  ga.allocate();
+  gb.setDimensions(ndim, dims4);
+  gb.setIrregularDistribution(&map[0], &part[0]);
+  gb.allocate();
+  gc.setDimensions(ndim, dims4);
+  gc.allocate();
+  idx_type lo4[4], hi4[4];
+  ga.distribution(rank,lo4,hi4);
+  idim = hi4[0]-lo4[0]+1;
+  jdim = hi4[1]-lo4[1]+1;
+  idx_type kdim = hi4[2]-lo4[2]+1;
+  idx_type ldim = hi4[3]-lo4[3]+1;
+  idx_type k, l;
+  ga.accessPtr(lo4, hi4, &vptr, ld4);
+  dptr = static_cast<data_type*>(vptr);
+  idx_type ii, jj, kk, ll;
+  for (i=0; i<idim; i++) {
+    ii = i + lo4[0];
+    for (j=0; j<jdim; j++) {
+      jj = j + lo4[1];
+      for (k=0; k<kdim; k++) {
+        kk = k + lo4[2];
+        for (l=0; l<ldim; l++) {
+          ll = l + lo4[3];
+          dptr[l+k*ld4[2]+j*ld4[2]*ld4[1]+i*ld4[2]*ld4[1]*ld4[0]]
+            = static_cast<data_type>(ll+kk*dims4[3]+jj*dims4[3]*dims4[2]
+                +ii*dims4[3]*dims4[2]*dims4[1]);
+        }
+      }
+    }
+  }
+  ga.releasePtr(lo, hi);
+  ga.sync();
+  ga.copy(&gb);
+  gc.addPatch(&alpha, &ga, plo4, phi4, &beta, &gb, plo4, phi4, plo4, phi4);
   /* check values in patch */
-  ga.distribution(rank,lo,hi);
+  gc.distribution(rank,lo4,hi4);
   ovrlp = true;
   for (i=0; i<ndim; i++) {
-    if (hi[i] < plo1[i] || lo[i] > phi1[i]) ovrlp = false;
-    if (hi[i] < plo2[i] || lo[i] > phi2[i]) ovrlp = false;
+    if (hi4[i] < plo4[i] || lo4[i] > phi4[i]) ovrlp = false;
   }
   ok = 1;
   if (ovrlp) {
     for (i=0; i<ndim; i++) {
-      if (plo2[i] > lo[i]) lo[i] = plo2[i];
-      if (phi2[i] < hi[i]) hi[i] = phi2[i];
+      if (plo4[i] > lo4[i]) lo4[i] = plo4[i];
+      if (phi4[i] < hi4[i]) hi4[i] = phi4[i];
     }
-    idim = hi[0]-lo[0]+1;
-    jdim = hi[1]-lo[1]+1;
-  printf("p[%d] Got to 4\n",rank);
-    ga.accessPtr(lo, hi, &vptr, &ld);
+    idim = hi4[0]-lo4[0]+1;
+    jdim = hi4[1]-lo4[1]+1;
+    kdim = hi4[2]-lo4[2]+1;
+    ldim = hi4[3]-lo4[3]+1;
+    gc.accessPtr(lo4, hi4, &vptr, ld4);
     dptr = static_cast<data_type*>(vptr);
-  printf("p[%d] Got to 5\n",rank);
     for (i=0; i<idim; i++) {
+      ii = i + lo4[0];
       for (j=0; j<jdim; j++) {
-        if (ok && dptr[j+ld*i] != static_cast<data_type>((j+lo[1]
-                + (i+lo[0])*dims[1]))) {
-          printf("p[%d] Check fails for i: %d j: %d actual: %d expected: %d\n",
-              wrank,i+lo[0],j+lo[1],static_cast<int>(std::real(dptr[j+ld*i])),
-              static_cast<data_type>(j+lo[1] + (i+lo[0])*dims[1]));
-          ok = 0;
+        jj = j + lo4[1];
+        for (k=0; k<kdim; k++) {
+          kk = k + lo4[2];
+          for (l=0; l<ldim; l++) {
+            ll = l + lo4[3];
+            if (ok && dptr[l+k*ld4[2]+j*ld4[2]*ld4[1]+i*ld4[2]*ld4[1]*ld4[0]]
+                != static_cast<data_type>(2*(ll+kk*dims4[2]+jj*dims4[2]*dims4[1]
+                + ii*dims4[2]*dims4[1]*dims4[0]))) {
+              printf("p[%d] Check fails for i: %ld j: %ld k: %ld + l: %ld"
+                  " actual: %d expected: %d\n",
+                rank,ii,jj,kk,ll,static_cast<int>(std::real(
+                  dptr[l+k*ld4[2]+j*ld4[2]*ld4[1]+i*ld4[2]*ld4[1]*ld4[0]])),
+                  static_cast<data_type>(2*(ll+kk*dims4[2]+jj*dims4[2]*dims4[1]
+                + ii*dims4[2]*dims4[1]*dims4[0])));
+              ok = 0;
+            }
+          }
         }
       }
     }
-  printf("p[%d] Got to 6\n",rank);
-    ga.releasePtr(lo, hi);
+    gc.releasePtr(lo4, hi4);
   }
   MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
   if (chk==1 && rank == 0) {
-    printf("\n Patch copy test on same array PASSES\n");
+    printf("\n Add patch test for 4D array PASSES\n");
   } else if (chk == 0 && rank == 0) {
-    printf("\n Patch copy test on same array FAILS\n");
+    printf("\n Add patch test for 4D array FAILS\n");
   }
-#endif
-
+  if (rank == 0) {
+    printf("\n Second test of add patch on 4D array\n");
+  }
+  tot = 0;
+  for (i=0; i<ndim; i++) {
+    for (j=0; j<part[i]; j++) {
+      map[tot] = j*dims4[i]/part[i];
+      if (j==0) {
+        map[tot] = 0;
+      } else if  (j%2 == 0) {
+        map[tot]--;
+      } else {
+        map[tot]++;
+      }
+      tot++;
+    }
+  }
   ga.clear();
+  ga.setDimensions(ndim, dims4);
+  ga.setIrregularDistribution(&map[0], &part[0]);
+  ga.allocate();
+  gb.copy(&ga);
+  gc.zero();
+  gc.addPatch(&alpha, &ga, plo4, phi4, &beta, &gb, plo4, phi4, plo4, phi4);
+  /* check values in patch */
+  gc.distribution(rank,lo4,hi4);
+  ovrlp = true;
+  for (i=0; i<ndim; i++) {
+    if (hi4[i] < plo4[i] || lo4[i] > phi4[i]) ovrlp = false;
+  }
+  ok = 1;
+  if (ovrlp) {
+    for (i=0; i<ndim; i++) {
+      if (plo4[i] > lo4[i]) lo4[i] = plo4[i];
+      if (phi4[i] < hi4[i]) hi4[i] = phi4[i];
+    }
+    idim = hi4[0]-lo4[0]+1;
+    jdim = hi4[1]-lo4[1]+1;
+    kdim = hi4[2]-lo4[2]+1;
+    ldim = hi4[3]-lo4[3]+1;
+    gc.accessPtr(lo4, hi4, &vptr, ld4);
+    dptr = static_cast<data_type*>(vptr);
+    for (i=0; i<idim; i++) {
+      ii = i + lo4[0];
+      for (j=0; j<jdim; j++) {
+        jj = j + lo4[1];
+        for (k=0; k<kdim; k++) {
+          kk = k + lo4[2];
+          for (l=0; l<ldim; l++) {
+            ll = l + lo4[3];
+            if (ok && dptr[l+k*ld4[2]+j*ld4[2]*ld4[1]+i*ld4[2]*ld4[1]*ld4[0]]
+                != static_cast<data_type>(2*(ll+kk*dims4[2]+jj*dims4[2]*dims4[1]
+                + ii*dims4[2]*dims4[1]*dims4[0]))) {
+              printf("p[%d] Check fails for i: %ld j: %ld k: %ld + l: %ld"
+                  " actual: %d expected: %d\n",
+                rank,ii,jj,kk,ll,static_cast<int>(std::real(
+                  dptr[l+k*ld4[2]+j*ld4[2]*ld4[1]+i*ld4[2]*ld4[1]*ld4[0]])),
+                  static_cast<data_type>(2*(ll+kk*dims4[2]+jj*dims4[2]*dims4[1]
+                + ii*dims4[2]*dims4[1]*dims4[0])));
+              ok = 0;
+            }
+          }
+        }
+      }
+    }
+    gc.releasePtr(lo4, hi4);
+  }
+  MPI_Allreduce(&ok, &chk, 1, MPI_INT, MPI_PROD, comm);
+  if (chk==1 && rank == 0) {
+    printf("\n Second add patch test for 4D array PASSES\n");
+  } else if (chk == 0 && rank == 0) {
+    printf("\n Second add patch test for 4D array FAILS\n");
+  }
+  ga.clear();
+  gb.clear();
+  gc.clear();
 }
 int main(int argc, char **argv)
 {
@@ -492,14 +629,15 @@ int main(int argc, char **argv)
   int rank = group->rank();
   int size = group->size();
   if (rank == 0) {
-    int64_t dims[2], dims3d[3];
+    int64_t dims[2], dims4d[4];
     dims[0] = DIM;
     dims[1] = 2*DIM;
-    dims3d[0] = DIM3;
-    dims3d[1] = 2*DIM3;
-    dims3d[2] = 4*DIM3;
+    dims4d[0] = DIM4;
+    dims4d[1] = DIM4;
+    dims4d[2] = DIM4;
+    dims4d[3] = DIM4;
     printf("\nTesting ADD on a 2D %d x %d matrix and a\n",dims[0],dims[1]);
-    printf(" 3D %ld x %ld x %ld array",dims3d[0],dims3d[1],dims3d[2]);
+    printf(" 4D %ld x %ld x %ld x %ld array",dims4d[0],dims4d[1],dims4d[2],dims4d[3]);
     printf(" running on %d processors\n",size);
   }
   if (rank == 0) {

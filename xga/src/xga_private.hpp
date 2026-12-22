@@ -563,7 +563,7 @@ private:
       if (ndim > 2) {
         baseldC[ndim-3] = baseldC[ndim-2] *ldC[ndim-3];
       }
-      for(i=ndim-4; i>=0; i--) {
+      for(i=ndim-3; i>=0; i--) {
         bvalue[i] = 0;
         bunit[i] = bunit[i+1] * (hiC[i+1] - loC[i+1] + 1);
         baseldC[i] = baseldC[i+1] * ldC[i];
@@ -622,7 +622,7 @@ private:
       if (ndim > 2) {
         baseldC[ndim-3] = baseldC[ndim-2] *ldC[ndim-3];
       }
-      for(i=ndim-4; i>=0; i--) {
+      for(i=ndim-3; i>=0; i--) {
         bvalue[i] = 0;
         bunit[i] = bunit[i+1] * (hiC[i+1] - loC[i+1] + 1);
         baseldC[i] = baseldC[i+1] * ldC[i];
